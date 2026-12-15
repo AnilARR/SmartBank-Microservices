@@ -1,65 +1,68 @@
 # SmartBank Project Overview
 
 - **Status:** Draft
-- **Project type:** Hands-on architecture refresher and demonstration
-- **Domain example:** Digital banking
+- **Product:** End-to-end mini-banking application
+- **Architecture:** Independently deployable .NET microservices
 - **Development method:** Specification-Driven Development (SDD)
 
 ## 1. Purpose
 
-SmartBank is a small illustrative application used to practise designing, implementing, testing, and operating a distributed system built from independent .NET services.
+SmartBank is a realistic, functional mini-banking application. It will implement connected customer and banking workflows rather than isolated sample endpoints. The application will use .NET microservices, PostgreSQL, and Apache Kafka, with production-oriented engineering practices.
 
-The primary purpose is to refresh practical microservices engineering skills. The banking scenario provides familiar business interactions, but the project is not intended to recreate a complete bank or payment network.
+The project also provides a practical environment to strengthen microservices architecture skills. Learning is achieved by designing and building a coherent application, not by replacing the product goal with standalone technology exercises.
 
-## 2. Learning objectives
+## 2. Product vision
 
-By completing the project, a developer should be able to:
+Provide a secure digital-banking experience in which a customer can be onboarded, hold one or more accounts, view balances and transaction history, and initiate transfers. The system must preserve financial correctness, record auditable ledger movements, and communicate important business events to dependent services.
 
-1. Explain the difference between a monolith and independently deployable services.
-2. Create and run multiple ASP.NET Core Web API services in one repository.
-3. Configure each service with its own settings, dependencies, health endpoint, and persistence boundary.
-4. Explain and implement synchronous service-to-service HTTP communication.
-5. Introduce an API Gateway and explain routing responsibilities.
-6. Explain Kafka brokers, topics, partitions, keys, producers, consumers, consumer groups, offsets, and delivery semantics.
-7. Publish and consume versioned integration events.
-8. Reason about duplicate messages, retries, poison messages, ordering, and eventual consistency.
-9. Design database ownership and migrations for independently managed services.
-10. Apply resilience, security, testing, observability, containerization, and CI/CD practices.
-11. Explain trade-offs and failure behavior as a senior engineer.
+The detailed product scope, customer journeys, limits, account types, and business rules will be specified and reviewed before implementation.
 
-## 3. Scope
+## 3. Product capabilities
 
-The project will grow incrementally. The initial scope is intentionally small:
+The planned capability areas include:
 
-- A solution containing at least two independently runnable .NET Web API services.
-- One service exposes an API that another service can call over HTTP.
-- Each service can be started and tested independently.
-- Later increments introduce an API Gateway, Kafka, PostgreSQL, Docker Compose, automated tests, and operational tooling.
+1. Customer onboarding and profile management.
+2. Identity, authentication, and authorization.
+3. Account opening, status, and inquiry.
+4. Balance and available-funds management.
+5. Money transfer initiation and lifecycle management.
+6. Ledger and balanced financial postings.
+7. Transaction history and account statements (scope to be specified).
+8. Customer notifications and delivery tracking.
+9. Audit trail and operational support capabilities.
 
-The illustrative banking capabilities may include customer information, accounts, transfers, transaction history, and notifications. Exact service boundaries will be agreed in the architecture specification rather than assumed in advance.
+These are candidate capability areas, not a final service decomposition. Service boundaries will be based on business ownership, consistency requirements, and independent deployability.
 
-## 4. Non-goals
+## 4. Engineering objectives
 
-- Processing real money or connecting to real banking rails.
-- Using real customer or payment data.
-- Building a production-certified banking product.
-- Implementing every enterprise infrastructure component at the beginning.
-- Introducing Kubernetes or cloud deployment before the local architecture is understood.
-- Treating every business noun or database table as a separate microservice.
+The application must demonstrate:
 
-## 5. Design principles
+- Independently runnable and deployable ASP.NET Core services.
+- Explicit service ownership and API/event contracts.
+- Synchronous HTTP communication where an immediate response is needed.
+- Asynchronous event-driven communication using Apache Kafka.
+- Service-owned PostgreSQL persistence and migrations.
+- API Gateway routing using YARP.
+- Reliable money movement with ledger invariants, idempotency, and auditability.
+- Resilience, security, observability, automated testing, containers, and CI/CD.
 
-- Learn one architectural concept at a time.
-- Prefer runnable, observable increments over large speculative designs.
-- Keep service ownership and contracts explicit.
-- Use HTTP for request/response interactions where immediate results are required.
-- Use Apache Kafka for suitable asynchronous event-driven interactions.
-- Preserve data ownership; no cross-service database access.
-- Design for partial failure and duplicate delivery.
-- Document decisions and trade-offs.
-- Keep the implementation proportional to the learning objective.
+## 5. Scope and delivery approach
 
-## 6. Technology direction
+Build the application incrementally, with each increment delivering a coherent and testable capability. Start with the platform foundation and a small number of services, then add business workflows without prematurely creating a large set of services.
+
+Each feature must have a reviewed specification, acceptance criteria, design, implementation plan, and validation evidence before it is considered complete.
+
+## 6. Non-goals and boundaries
+
+- No connection to real banking rails, payment networks, or external financial institutions in the initial scope.
+- No real customer personal data or real funds.
+- No claim of regulatory certification or production authorization.
+- No premature adoption of Kubernetes or other infrastructure without a justified requirement.
+- No service-per-table or service-per-CRUD-endpoint decomposition.
+
+The initial environment is local and uses synthetic data. Production-oriented design practices do not by themselves make the application certified or suitable for handling real funds.
+
+## 7. Technology direction
 
 | Concern | Planned technology |
 |---|---|
@@ -73,12 +76,16 @@ The illustrative banking capabilities may include customer information, accounts
 | Source control | GitHub |
 | CI | GitHub Actions |
 
-Exact package versions, hosting topology, and infrastructure configuration will be defined before implementation.
+Exact package versions, hosting topology, and infrastructure configuration will be defined in the relevant specifications and ADRs.
 
-## 7. Success criteria
+## 8. Quality attributes
 
-The project is successful when a developer can run the services locally, demonstrate HTTP and Kafka communication, trace a request or event across service boundaries, explain data ownership and failure handling, and validate the behavior using automated tests.
+The design must address correctness, security, privacy, auditability, availability, reliability, performance, maintainability, observability, and recoverability. Quantitative targets will be defined in the non-functional requirements after workload and usage assumptions are agreed.
 
-## 8. Safety and data handling
+## 9. Success criteria
 
-All domain data must be synthetic. Do not commit credentials, secrets, access tokens, personal customer data, or real banking information.
+SmartBank is successful when the specified customer journeys work end to end; service boundaries and communication are independently testable; financial invariants hold under retries and failures; and the system can be built, tested, run, observed, and deployed through documented processes.
+
+## 10. Data handling
+
+Use synthetic data for development and testing. Never commit credentials, secrets, access tokens, or personal customer information.
