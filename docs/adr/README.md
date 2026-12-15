@@ -17,5 +17,5 @@ ADRs capture material technical decisions and their trade-offs. They are immutab
 | [ADR-002](ADR-002-apache-kafka.md) | Use Apache Kafka for asynchronous event streaming | Proposed |
 | [ADR-003](ADR-003-postgresql.md) | Use PostgreSQL for relational persistence | Proposed |
 | [ADR-004](ADR-004-sdd.md) | Use Specification-Driven Development | Proposed |
-| [ADR-005](ADR-005-dotnet-ai-stack.md) | Implement the AI Assistant using .NET-native AI libraries and frameworks | Proposed |
-| [ADR-006](ADR-006-initial-llm-provider.md) | Use OpenAI API for development; evaluate Azure OpenAI for production | Proposed |
+| [ADR-005](ADR-005-dotnet-ai-stack.md) | Implement the AI Assistant using .NET-native AI libraries and frameworks | Accepted |
+| [ADR-006](ADR-006-initial-llm-provider.md) | Use the OpenAI API as the selected LLM provider | Accepted |
