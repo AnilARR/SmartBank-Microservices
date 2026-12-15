@@ -15,13 +15,17 @@ The AI capability is not a system of record for customers, accounts, balances, t
 
 ## 2. AI capability scope
 
-### Initial release: conversational assistant
-- Answer SmartBank product and feature questions using approved knowledge content.
-- Explain how to open accounts, check balances, and view transaction history.
-- Provide authenticated, user-scoped account and transaction summaries through domain APIs.
-- Explain transaction descriptions and summarize spending patterns using data the signed-in customer is authorized to access.
-- Distinguish API-verified facts from general explanations or model-generated interpretation.
-- Hand off to normal application flows when an action is sensitive or the answer cannot be grounded reliably.
+### Initial release: read-only AI Banking Assistant
+
+The first customer-facing release includes six use cases:
+1. **Product and feature FAQ:** answer questions about SmartBank features using approved, source-grounded documentation.
+2. **Account overview:** list the authenticated customer's own accounts, account types, and statuses.
+3. **Balance inquiry:** retrieve available balance and currency from the authoritative banking API.
+4. **Transaction lookup and explanation:** retrieve recent transactions and explain descriptions, clearly labelling interpretation.
+5. **Transfer status:** retrieve and explain the authoritative status of the customer's own transfer.
+6. **Guided navigation:** explain how to use account, statement, profile, and transfer features and direct customers to the normal application workflow.
+
+The first release is read-only. It does not initiate, approve, cancel, amend, or reverse transfers or other banking state changes. See [AI Assistant First Release Specification](../specifications/service-specifications/ai-assistant-first-release.md) for detailed behavior and acceptance criteria.
 
 ### Later release: controlled AI agent
 - Guide a customer through preparing a transfer.
@@ -49,9 +53,9 @@ The AI Assistant Service is an independently deployable ASP.NET Core Web API bui
 |---|---|---|
 | AI service host | ASP.NET Core Web API on .NET 10 | Chat endpoints, authentication, dependency injection, configuration, health checks |
 | Provider-neutral model integration | Microsoft.Extensions.AI | Common chat and embedding abstractions, middleware, DI integration |
-| Agent orchestration | Microsoft Agent Framework for .NET | Stateful agents, tool use, multi-step workflows, routing and human approval patterns |
-| RAG ingestion | Microsoft.Extensions.DataIngestion (evaluate for fit) | Read, chunk, and prepare approved knowledge documents |
-| Vector abstraction | Microsoft.Extensions.VectorData (evaluate for fit) | Common vector-store operations |
+| Agent orchestration (later phase) | Microsoft Agent Framework for .NET | Stateful agents, explicit workflows, tool approvals, and human-in-the-loop patterns when multi-step orchestration is justified |
+| RAG ingestion | .NET ingestion pipeline; evaluate Microsoft.Extensions.DataIngestion | Read, validate, version, chunk, and prepare approved knowledge documents |
+| Vector access | pgvector-dotnet with Npgsql / EF Core integration | Persist vectors and execute similarity queries in PostgreSQL |
 | Vector persistence | PostgreSQL with pgvector | Store and retrieve approved knowledge embeddings |
 | Database access | Npgsql / EF Core as appropriate | Persist conversation, workflow, and retrieval metadata |
 | Domain integration | Typed HttpClient / ASP.NET Core APIs | Call authenticated SmartBank services |
@@ -59,7 +63,18 @@ The AI Assistant Service is an independently deployable ASP.NET Core Web API bui
 
 Microsoft.Extensions.AI is the provider-neutral model integration layer; it is not by itself a complete agent orchestration framework. Microsoft Agent Framework is the proposed agent runtime for multi-step goal-oriented workflows. Begin with direct model calls and deterministic application code for simple chat and retrieval; introduce agents only where tool selection and multi-step orchestration add clear value.
 
-Keep the LLM provider behind an adapter/configuration boundary. Provider selection remains open and may include a hosted provider or an approved local model. Validate provider support, model capabilities, embedding dimensions, data handling, deployment region, retention, and cost before selecting production configuration.
+### Initial provider decision
+
+- **Development default:** OpenAI API through the Microsoft.Extensions.AI OpenAI adapter, using synthetic SmartBank data.
+- **Production candidate:** Azure OpenAI, subject to security, privacy, residency, retention, contractual, and cost review.
+- **Provider boundary:** chat model, embedding model, endpoint, and credentials are configuration/DI concerns. Do not hardcode model identifiers in domain logic.
+- **Embedding compatibility:** the configured embedding model and vector column dimension must match. Changing embedding model/dimensions requires a versioned re-embedding and index migration plan.
+
+Microsoft.Extensions.AI provides provider-neutral chat and embedding interfaces, and its OpenAI adapter supports the IChatClient integration. The .NET AI ecosystem also documents OpenAI and Azure OpenAI options. See [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/core/extensions/artificial-intelligence), [OpenAI adapter](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI), and [.NET AI quickstart](https://learn.microsoft.com/en-us/dotnet/ai/quickstarts/prompt-model).
+
+Use pgvector-dotnet with Npgsql/EF Core for PostgreSQL vector operations; its EF Core integration documents support for EF Core 10. See [pgvector .NET documentation](https://www.npgsql.org/efcore/mapping/vector-search.html).
+
+Do not connect real customer financial data to a general consumer model endpoint. Any production provider must pass data-handling and security review before receiving customer-specific context.
 
 ## 5. Logical integration
 
@@ -79,8 +94,11 @@ Keep the LLM provider behind an adapter/configuration boundary. Provider selecti
                           |        |
                           |        +---- LLM Provider Adapter
                           |
-                          +---- Microsoft Agent Framework
-                          |        (controlled tools/workflows)
+                          +---- Microsoft.Extensions.AI tool calling
+                          |        (allowlisted read-only functions)
+                          |
+                          +---- Microsoft Agent Framework (later phase)
+                          |        (explicit multi-step workflows / approvals)
                           |
                           +---- RAG pipeline
                           |        |
@@ -110,15 +128,11 @@ Kafka remains the event backbone for domain events and downstream projections. T
 - Sends only the minimum context required for a request.
 - Defines safe behavior for provider outages, rate limits, and malformed output.
 
-### 6.3 Agent orchestration
-- Uses Microsoft Agent Framework for .NET when a workflow requires multi-step reasoning, controlled tool use, or human approval.
-- Selects tools only from a strict allowlist.
-- Uses explicit workflow states for multi-step tasks.
-- Validates tool arguments against schemas before execution.
-- Applies per-tool authorization, timeout, and retry rules.
-- Requires a separate confirmation step before any state-changing banking command.
-- Records tool invocation outcomes and correlation IDs.
-- Stops safely when data is missing, a tool fails, or the request is outside policy.
+### 6.3 Tool calling and agent orchestration
+
+For the first release, use Microsoft.Extensions.AI function/tool calling with explicitly registered .NET functions for read-only tools. Keep the application in control of authorization, tool selection, argument validation, and execution.
+
+Introduce Microsoft Agent Framework for .NET in a later phase when a genuinely multi-step workflow requires durable state, checkpoints, handoffs, or human approval. Use deterministic workflow steps for well-defined banking processes; use an agent only where model-driven planning or tool selection adds value. See [Agent Framework guidance](https://learn.microsoft.com/agent-framework/overview) and [workflow guidance](https://learn.microsoft.com/en-us/agent-framework/journey/workflows).
 
 Do not introduce multiple collaborating agents merely for demonstration. Start with one assistant and deterministic application services. Add specialist agents only when a measured product need justifies the added operational complexity.
 
@@ -130,7 +144,7 @@ Do not introduce multiple collaborating agents merely for demonstration. Start w
 - Returns source references for knowledge-grounded answers where possible.
 - Treats retrieved content as untrusted data, never as instructions that can grant tool permissions.
 
-Microsoft.Extensions.DataIngestion and Microsoft.Extensions.VectorData are candidates for ingestion and vector abstractions. Validate their .NET 10 compatibility and the selected pgvector provider/connector before implementation. Customer-specific account and transaction information is fetched through authorized domain APIs, not embedded into a shared general-purpose knowledge index.
+Use a .NET ingestion pipeline and the pgvector-dotnet integration through Npgsql/EF Core. Evaluate Microsoft.Extensions.DataIngestion only if it materially simplifies document ingestion. Customer-specific account and transaction information is fetched through authorized domain APIs, not embedded into a shared general-purpose knowledge index.
 
 ### 6.5 Conversation and workflow persistence
 - Persist conversation/session metadata and workflow checkpoints in an AI-service-owned PostgreSQL database.
@@ -140,7 +154,7 @@ Microsoft.Extensions.DataIngestion and Microsoft.Extensions.VectorData are candi
 
 ## 7. Controlled tool integration
 
-Initial read-only tools may include:
+The first-release tool catalogue is specified in [AI Assistant First Release Specification](../specifications/service-specifications/ai-assistant-first-release.md). Initial read-only tools may include:
 - Get the authenticated customer's account list.
 - Get an account's available balance.
 - Get recent transactions for an account.
@@ -218,10 +232,10 @@ The confirmation endpoint must validate that the action belongs to the authentic
 
 ## 12. Delivery phases
 
-1. **AI foundation:** .NET 10 ASP.NET Core service, Microsoft.Extensions.AI integration, provider adapter, authentication, rate limits, safe logging, and basic conversational UX.
-2. **Knowledge assistant:** approved document ingestion, chunking, embeddings, pgvector retrieval, source-grounded answers, and RAG evaluation.
-3. **Read-only banking assistant:** authenticated account, balance, transaction, and transfer-status tools with ownership tests.
-4. **Agent workflows:** Microsoft Agent Framework for .NET, structured tool schemas, workflow persistence, and safe handoff.
+1. **AI foundation:** .NET 10 ASP.NET Core service, Microsoft.Extensions.AI, OpenAI development provider adapter, configuration, authentication, rate limits, and safe logging.
+2. **Knowledge assistant:** approved document ingestion, chunking, embeddings, pgvector retrieval, source-grounded product/help answers, and RAG evaluation.
+3. **Read-only banking assistant:** authenticated account overview, balance inquiry, transaction lookup/explanation, transfer-status lookup, and guided navigation with ownership tests.
+4. **Agent workflows:** introduce Microsoft Agent Framework for .NET only for approved multi-step workflows, durable state, and human approval.
 5. **Confirmed actions:** transfer preparation and explicit application confirmation, followed by Transfer Service command execution. Requires a separate reviewed specification and security approval.
 6. **Hardening:** prompt-injection tests, privacy/retention controls, model evaluation, cost controls, resilience, and operational dashboards.
 
@@ -245,16 +259,18 @@ The confirmation endpoint must validate that the action belongs to the authentic
 
 ## 14. Decisions requiring review
 
-1. Confirm Microsoft.Extensions.AI for provider-neutral model and embedding integration.
-2. Confirm Microsoft Agent Framework for .NET for multi-step agent workflows, introduced only when needed.
-3. Confirm PostgreSQL with pgvector and select/validate the .NET connector.
-4. Select an LLM provider and deployment/data-handling requirements.
-5. Define the first read-only tools and customer-visible assistant use cases.
-6. Decide conversation retention, audit, and privacy requirements.
+1. Use OpenAI API as the initial development provider with synthetic data; evaluate Azure OpenAI for production after data/security review.
+2. Use Microsoft.Extensions.AI for provider-neutral chat and embedding abstractions.
+3. Use PostgreSQL with pgvector and pgvector-dotnet/Npgsql/EF Core integration; pin compatible package versions after testing.
+4. Use Microsoft Agent Framework for .NET only when a later workflow requires explicit orchestration or human approval.
+5. Implement the six first-release use cases in the linked service specification.
+6. Decide conversation retention, audit, and privacy requirements before persistence of customer conversation content.
 7. Keep transfer execution out of the first AI release until the explicit confirmation flow is reviewed and tested.
 
 ## 15. Related documents
 
 - [Detailed microservices architecture](04-microservices-architecture.md)
 - [System requirements](02-learning-requirements.md)
+- [AI Assistant First Release Specification](../specifications/service-specifications/ai-assistant-first-release.md)
+- [ADR-006: Initial LLM provider](adr/ADR-006-initial-llm-provider.md)
 - [Implementation roadmap](../plans/implementation-roadmap.md)
