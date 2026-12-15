@@ -27,7 +27,7 @@ The application should behave like a coherent banking system, not a collection o
 | Model integration | Microsoft.Extensions.AI |
 | Agent orchestration | Microsoft Agent Framework for .NET |
 | AI retrieval | RAG with PostgreSQL / pgvector |
-| CI/CD | GitHub Actions |
+| Initial AI development provider | OpenAI API via Microsoft.Extensions.AI |\n| Production AI provider candidate | Azure OpenAI, subject to security/data review |\n| CI/CD | GitHub Actions |
 
 Services will own their data and communicate through documented APIs and integration events. The AI Assistant is a separately deployable .NET service that uses Microsoft.Extensions.AI, Microsoft Agent Framework for .NET, and authenticated, allowlisted APIs; it has no direct access to banking databases and cannot independently post financial transactions. No Python runtime is required. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
 
@@ -51,7 +51,7 @@ Services will own their data and communicate through documented APIs and integra
 6. Run automated tests and validate acceptance criteria.
 7. Update documentation when decisions or behavior change.
 
-See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index. The [AI Assistant architecture](docs/05-ai-assistant-architecture.md) defines the RAG, agent, privacy, and action-confirmation approach.
+See [AI Assistant First Release Specification](specifications/service-specifications/ai-assistant-first-release.md) and [ADR-006](docs/adr/ADR-006-initial-llm-provider.md) for the initial AI use cases and provider direction. See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index. The [AI Assistant architecture](docs/05-ai-assistant-architecture.md) defines the RAG, agent, privacy, and action-confirmation approach.
 
 ## Current status
 
