@@ -72,8 +72,12 @@ The initial project direction is:
 - YARP as the planned API Gateway
 - Docker and Docker Compose
 - GitHub Actions for CI/CD
+- C# / .NET 10 ASP.NET Core for every application service, including AI Assistant
+- Microsoft.Extensions.AI for provider-neutral LLM and embedding integration
+- Microsoft Agent Framework for .NET for multi-step agent workflows when needed
+- PostgreSQL with pgvector for approved RAG knowledge retrieval
 
-Do not upgrade, replace, or add major technologies without updating or creating an ADR and obtaining review.
+Do not introduce a Python application/runtime for AI; SmartBank AI services are implemented in .NET. Do not upgrade, replace, or add major technologies without updating or creating an ADR and obtaining review.
 
 ## Coding standards (when implementation is approved)
 
