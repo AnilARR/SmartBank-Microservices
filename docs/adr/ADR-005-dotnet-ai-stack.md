@@ -1,6 +1,6 @@
 # ADR-005: Implement the AI Assistant in .NET
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owners:** SmartBank project
 
