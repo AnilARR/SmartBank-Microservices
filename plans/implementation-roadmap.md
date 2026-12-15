@@ -65,10 +65,10 @@
 
 - Specify assistant use cases, user context, privacy, and conversation retention.
 - Build a separately deployable C#/.NET 10 ASP.NET Core AI Assistant Service.
-- Add Microsoft.Extensions.AI, a provider adapter, and safe model configuration.
-- Implement RAG over approved product/help content using PostgreSQL and pgvector, with .NET ingestion and vector abstractions evaluated for compatibility.
-- Add authenticated, read-only tools for account, balance, transaction, and transfer-status queries.
-- Add Microsoft Agent Framework for .NET workflows only after tool contracts and state handling are specified.
+- Use OpenAI API as the initial development provider through Microsoft.Extensions.AI; keep Azure OpenAI as a production candidate pending data/security review.
+- Implement RAG over approved product/help content using PostgreSQL/pgvector with pgvector-dotnet and Npgsql/EF Core; keep customer-specific data out of the general knowledge index.
+- Implement the six read-only use cases in specifications/service-specifications/ai-assistant-first-release.md: FAQ, account overview, balance inquiry, transaction lookup/explanation, transfer status, and guided navigation.
+- Start with Microsoft.Extensions.AI function calling and deterministic .NET application code; introduce Microsoft Agent Framework for .NET only for later multi-step workflows requiring checkpoints or human approval.
 - Evaluate grounding, hallucination, prompt injection, data isolation, and tool authorization.
 - Keep money movement disabled in the initial AI release; a later increment may add a separately approved confirmation-bound Transfer Service command.
 
