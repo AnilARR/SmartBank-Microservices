@@ -23,7 +23,11 @@ The application should behave like a coherent banking system, not a collection o
 | API Gateway | YARP |
 | Containers | Docker and Docker Compose |
 | Source control | GitHub |
-| AI service | C# / .NET 10 / ASP.NET Core Web API |\n| Model integration | Microsoft.Extensions.AI |\n| Agent orchestration | Microsoft Agent Framework for .NET |\n| AI retrieval | RAG with PostgreSQL / pgvector |\n| CI/CD | GitHub Actions |
+| AI service | C# / .NET 10 / ASP.NET Core Web API |
+| Model integration | Microsoft.Extensions.AI |
+| Agent orchestration | Microsoft Agent Framework for .NET |
+| AI retrieval | RAG with PostgreSQL / pgvector |
+| CI/CD | GitHub Actions |
 
 Services will own their data and communicate through documented APIs and integration events. The AI Assistant is a separately deployable .NET service that uses Microsoft.Extensions.AI, Microsoft Agent Framework for .NET, and authenticated, allowlisted APIs; it has no direct access to banking databases and cannot independently post financial transactions. No Python runtime is required. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
 
