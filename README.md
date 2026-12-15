@@ -1,23 +1,20 @@
 # SmartBank Microservices
 
-A production-oriented learning project for refreshing and practising **.NET microservices architecture** through a small banking example.
+SmartBank is a **realistic, end-to-end mini-banking application** built with independently deployable .NET microservices. It is not a throwaway CRUD demo: it will implement meaningful banking workflows, enforce business rules, persist data, communicate across service boundaries, and include production-oriented reliability, security, testing, and operations practices.
 
-The project is developed using **Specification-Driven Development (SDD)**: requirements and specifications guide architecture, implementation, and validation. Coding starts only after the relevant specifications and design are reviewed.
+The system is developed using **Specification-Driven Development (SDD)**. Requirements and specifications guide architecture, implementation, and validation. Coding starts only after the relevant specifications and design are reviewed.
 
-## Learning goals
+## Product direction
 
-- Create and run independently deployable ASP.NET Core services.
-- Understand service boundaries, API composition, and inter-service communication.
-- Implement synchronous HTTP communication and asynchronous event-driven communication.
-- Use **Apache Kafka** for event streaming and service integration.
-- Persist service-owned data using **PostgreSQL**.
-- Explore API Gateway, resilience, security, observability, containers, and CI/CD.
-- Practise production-minded design decisions and document trade-offs.
+SmartBank will model core digital-banking capabilities such as customer onboarding, account management, balances, fund transfers, ledger postings, transaction history, authentication, and notifications. The exact scope and rules will be specified before implementation.
 
-## Initial technology direction
+The application should behave like a coherent banking system, not a collection of disconnected sample APIs. Financial workflows must have explicit invariants, auditability, idempotency, and failure recovery.
+
+## Architecture and technology
 
 | Area | Choice |
 |---|---|
+| Architecture | Independently deployable microservices |
 | Language and runtime | C# / .NET 10 |
 | Service APIs | ASP.NET Core Web API |
 | Messaging | Apache Kafka |
@@ -28,23 +25,33 @@ The project is developed using **Specification-Driven Development (SDD)**: requi
 | Source control | GitHub |
 | CI/CD | GitHub Actions |
 
-Technology choices are subject to documented Architecture Decision Records (ADRs). Versions and deployment details will be confirmed in the relevant specifications before implementation.
+Services will own their data and communicate through documented APIs and integration events. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
 
-## How we work
+## Engineering principles
 
-1. Define the learning scope and requirements.
-2. Write feature and architecture specifications.
-3. Define acceptance criteria and validation approach.
+- Model real business capabilities and enforce business invariants.
+- Keep services independently deployable and data ownership explicit.
+- Design money movement around a reliable ledger and balanced postings.
+- Protect financial operations with idempotency and auditable state transitions.
+- Handle distributed failures, retries, duplicate events, and eventual consistency deliberately.
+- Apply authentication, authorization, secure configuration, observability, automated testing, and CI/CD.
+- Record material architecture decisions in ADRs.
+
+## Specification-Driven Development
+
+1. Define product and business requirements.
+2. Write detailed feature and architecture specifications.
+3. Define acceptance criteria, including failure and security scenarios.
 4. Review and agree on the design.
-5. Implement the smallest useful increment.
+5. Implement the approved increment.
 6. Run automated tests and validate acceptance criteria.
 7. Update documentation when decisions or behavior change.
 
-See [AGENTS.md](AGENTS.md) for repository-wide development rules and [docs/](docs/README.md) for the documentation index.
+See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index.
 
 ## Current status
 
-**Documentation and design phase.** No application code has been added yet.
+**Requirements and architecture definition.** No application implementation has been added yet. This is intentional: the first implementation increment will begin after its specifications and design are reviewed.
 
 ## Repository structure
 
@@ -53,23 +60,16 @@ See [AGENTS.md](AGENTS.md) for repository-wide development rules and [docs/](doc
 ├── AGENTS.md
 ├── README.md
 ├── docs/
-│   ├── README.md
-│   ├── 01-project-overview.md
-│   ├── 02-learning-requirements.md
-│   ├── 03-initial-architecture.md
-│   └── adr/
 ├── specifications/
-│   ├── README.md
-│   ├── service-specifications/
-│   ├── api-specifications/
-│   └── acceptance-criteria/
 ├── plans/
-│   └── implementation-roadmap.md
+├── skills/
 ├── src/
 ├── tests/
 └── infrastructure/
 ```
 
-## Scope note
+## Environment and production boundary
 
-SmartBank is a learning and demonstration system. It is not a real banking platform and must not be used to process real funds, store real customer data, or provide regulated financial services.
+The initial implementation and verification environment will be local. The architecture and code should follow production-oriented engineering practices, but this repository is not by itself a regulated or certified banking platform. It will not connect to real banking rails or process real customer funds unless a separate, formally approved production scope, compliance review, security assessment, and operational readiness process is established.
+
+Use synthetic customer and account data during development. Never commit credentials, secrets, access tokens, or personal customer information.
