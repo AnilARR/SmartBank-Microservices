@@ -61,7 +61,18 @@
 - Handle duplicate events, retries, and poison messages.
 - Verify traceability from transfer to ledger posting, history, and notification.
 
-## Increment 8 — Production engineering and delivery
+## Increment 8 — AI Banking Assistant
+
+- Specify assistant use cases, user context, privacy, and conversation retention.
+- Build a separately deployable Python/FastAPI AI Assistant Service.
+- Add a provider adapter and safe model configuration.
+- Implement RAG over approved product/help content using PostgreSQL and pgvector as the initial candidate.
+- Add authenticated, read-only tools for account, balance, transaction, and transfer-status queries.
+- Add LangGraph-based agent workflows only after tool contracts and state handling are specified.
+- Evaluate grounding, hallucination, prompt injection, data isolation, and tool authorization.
+- Keep money movement disabled in the initial AI release; a later increment may add a separately approved confirmation-bound Transfer Service command.
+
+## Increment 9 — Production engineering and delivery
 
 - Complete authentication, authorization, service security, and audit controls.
 - Add structured logging, metrics, distributed tracing, and operational dashboards.
