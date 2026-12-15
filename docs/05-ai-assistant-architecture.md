@@ -117,45 +117,41 @@ OpenAI Responses API can connect directly to remote MCP servers, but SmartBank w
             |
             +------ AI Assistant Service (.NET 10)
                           |
-                          +---- Microsoft.Extensions.AI
+                          +---- OpenAI via Microsoft.Extensions.AI
+                          |
+                          +---- MCP Client
                           |        |
-                          |        +---- LLM Provider Adapter
-                          |
-                          +---- Microsoft.Extensions.AI tool calling
-                          |        (allowlisted read-only functions)
-                          |
-                          +---- Microsoft Agent Framework (later phase)
-                          |        (explicit multi-step workflows / approvals)
+                          |        +---- SmartBank MCP Server (.NET 10)
+                          |                  |
+                          |                  +---- Customer / Account APIs
+                          |                  +---- Ledger / History APIs
+                          |                  +---- Transfer API (read-only)
                           |
                           +---- RAG pipeline
                           |        |
-                          |        +---- Approved knowledge base
-                          |                 |
-                          |                 +---- PostgreSQL + pgvector
+                          |        +---- PostgreSQL + pgvector
                           |
-                          +---- Authenticated domain API calls
-                                   |
-                                   +---- Customer / Account / History
-                                   +---- Transfer (confirmed commands only)
+                          +---- Microsoft Agent Framework (later phase)
+                                   (controlled multi-step workflows)
 
 Kafka remains the event backbone for domain events and downstream projections. The AI service may consume selected events for approved use cases, but it must not use event streams to bypass domain APIs or authorization.
 
-## 6. AI service components
+## 7. AI service components
 
-### 6.1 Chat API
+### 7.1 Chat API
 - Exposes versioned conversation endpoints through YARP.
 - Authenticates each request and binds the conversation to trusted server-side user context.
 - Applies request limits, rate limits, timeouts, and abuse controls.
 - Returns response content with source and verification metadata where applicable.
 
-### 6.2 Model integration and provider adapter
+### 7.2 Model integration and provider adapter
 - Uses Microsoft.Extensions.AI abstractions to reduce coupling to a specific model provider.
 - Encapsulates provider-specific configuration, model settings, timeouts, retries, and error handling.
 - Keeps API keys and credentials in secure configuration, never source control.
 - Sends only the minimum context required for a request.
 - Defines safe behavior for provider outages, rate limits, and malformed output.
 
-### 6.3 Tool calling and agent orchestration
+### 7.3 Tool calling and agent orchestration
 
 For the first release, use Microsoft.Extensions.AI function/tool calling with explicitly registered .NET functions for read-only tools. Keep the application in control of authorization, tool selection, argument validation, and execution.
 
@@ -163,7 +159,7 @@ Introduce Microsoft Agent Framework for .NET in a later phase when a genuinely m
 
 Do not introduce multiple collaborating agents merely for demonstration. Start with one assistant and deterministic application services. Add specialist agents only when a measured product need justifies the added operational complexity.
 
-### 6.4 MCP client and server
+### 7.4 MCP client and server
 
 - AI Assistant Service uses the official MCP C# client SDK to connect to SmartBank MCP Server.
 - SmartBank MCP Server uses the official MCP C# server SDK hosted in ASP.NET Core.
@@ -173,7 +169,7 @@ Do not introduce multiple collaborating agents merely for demonstration. Start w
 - Start with stateless Streamable HTTP on the internal network unless a documented feature requires stateful sessions.
 - Use MCP resources for approved knowledge content and prompts for reviewed reusable workflows.
 
-### 6.5 Retrieval-Augmented Generation (RAG)
+### 7.5 Retrieval-Augmented Generation (RAG)
 - Retrieves from approved SmartBank knowledge: product FAQs, feature guides, policy explanations, and operational help.
 - Uses ingestion, chunking, embeddings, metadata, and vector similarity search.
 - Uses PostgreSQL with pgvector as the initial vector-store choice.
@@ -183,13 +179,13 @@ Do not introduce multiple collaborating agents merely for demonstration. Start w
 
 Use a .NET ingestion pipeline and the pgvector-dotnet integration through Npgsql/EF Core. Evaluate Microsoft.Extensions.DataIngestion only if it materially simplifies document ingestion. Customer-specific account and transaction information is fetched through authorized domain APIs, not embedded into a shared general-purpose knowledge index.
 
-### 6.6 Conversation and workflow persistence
+### 7.6 Conversation and workflow persistence
 - Persist conversation/session metadata and workflow checkpoints in an AI-service-owned PostgreSQL database.
 - Define retention, deletion, and access policies before storing conversation content.
 - Do not share database tables with banking services.
 - Store only the minimum conversation history needed to provide continuity.
 
-## 7. Controlled tool integration
+## 8. Controlled tool integration
 
 The first-release tool catalogue is specified in [AI Assistant First Release Specification](../specifications/service-specifications/ai-assistant-first-release.md). Initial read-only tools are exposed through SmartBank MCP Server and may include:
 - Get the authenticated customer's account list.
@@ -207,7 +203,7 @@ Every tool call must:
 
 The model must never receive database credentials or unrestricted SQL access. No AI-generated SQL against banking databases.
 
-## 8. AI-assisted money movement safeguards
+## 9. AI-assisted money movement safeguards
 
 Transfer initiation is a later-phase capability and remains disabled until its specification and security tests are approved.
 
@@ -225,7 +221,7 @@ A conversational “yes” from the model is not sufficient authorization. Confi
 
 AI Assistant cannot call Ledger posting APIs directly. All money movement goes through Transfer Service and the established ledger workflow.
 
-## 9. Security, privacy, and AI safety
+## 10. Security, privacy, and AI safety
 
 - Authenticate every conversation and authorize every tool call.
 - Enforce customer ownership inside domain services, regardless of model output.
@@ -239,7 +235,7 @@ AI Assistant cannot call Ledger posting APIs directly. All money movement goes t
 - Provide fallback to normal banking screens or human support when grounding, authorization, or service availability is insufficient.
 - Log safety-relevant decisions and tool outcomes without storing unnecessary sensitive conversation content.
 
-## 10. Observability and evaluation
+## 11. Observability and evaluation
 
 Measure request/model latency, token usage, provider errors, tool-call success and failure, authorization denials, retrieval quality, source coverage, unsupported-answer rate, agent handoffs, cost, and rate-limit events.
 
@@ -254,7 +250,7 @@ Create automated evaluation sets for:
 
 Financial correctness tests remain owned by banking services. AI evaluation cannot replace ledger, transfer, authorization, or concurrency tests.
 
-## 11. AI API candidates
+## 12. AI API candidates
 
 These are initial candidates, not final OpenAPI contracts.
 
@@ -267,7 +263,7 @@ These are initial candidates, not final OpenAPI contracts.
 
 The confirmation endpoint must validate that the action belongs to the authenticated user, is unexpired, has not already executed, and exactly matches the details shown for confirmation.
 
-## 12. Delivery phases
+## 13. Delivery phases
 
 1. **AI foundation:** .NET 10 ASP.NET Core service, Microsoft.Extensions.AI, OpenAI provider, configuration, authentication, rate limits, and safe logging.
 2. **MCP foundation:** SmartBank MCP Server using the official C# SDK, internal Streamable HTTP transport, authentication, allowlisted read-only tools, and AI Assistant MCP client.
@@ -277,7 +273,7 @@ The confirmation endpoint must validate that the action belongs to the authentic
 6. **Confirmed actions:** transfer preparation and explicit application confirmation, followed by Transfer Service command execution. Requires a separate reviewed specification and security approval.
 7. **Hardening:** prompt-injection tests, privacy/retention controls, model evaluation, cost controls, resilience, and operational dashboards.
 
-## 13. Acceptance criteria
+## 14. Acceptance criteria
 
 - AI Assistant is a separately deployable .NET 10 ASP.NET Core service.
 - No Python runtime or Python AI service is required by the SmartBank architecture.
@@ -298,7 +294,7 @@ The confirmation endpoint must validate that the action belongs to the authentic
 - Evaluation tests cover hallucination, data isolation, prompt injection, authorization, and confirmation bypass.
 - Sensitive data is minimized in prompts, logs, and retrieval indexes.
 
-## 14. Decisions requiring review
+## 15. Decisions requiring review
 
 1. OpenAI API is the selected provider for this project; confirm exact chat and embedding models and dimensions before implementation.
 2. Use Microsoft.Extensions.AI for provider-neutral chat and embedding abstractions.
@@ -309,7 +305,7 @@ The confirmation endpoint must validate that the action belongs to the authentic
 7. Keep transfer execution out of the first AI release until the explicit confirmation flow is reviewed and tested.
 8. Use the official MCP C# SDK for a dedicated .NET 10 SmartBank MCP Server and the AI Assistant MCP client; keep first-release tools read-only and internal-only.
 
-## 15. Related documents
+## 16. Related documents
 
 - [Detailed microservices architecture](04-microservices-architecture.md)
 - [System requirements](02-learning-requirements.md)
