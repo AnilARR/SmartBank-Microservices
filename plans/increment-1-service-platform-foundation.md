@@ -1,11 +1,11 @@
 # Increment 1 — Service Platform Foundation
 
-- **Status:** Proposed — Awaiting User Review
+- **Status:** Approved by user — Implementation authorized
 - **Parent roadmap:** [Implementation roadmap](implementation-roadmap.md)
 - **Target framework:** .NET 10 / ASP.NET Core 10
 - **Development platform:** macOS Apple Silicon (arm64)
 - **Scope:** Application hosting and engineering conventions only
-- **Implementation authorization:** Not granted by this document; coding starts only after this plan and its acceptance criteria are approved.
+- **Implementation authorization:** User approved the plan on 2026-12-15. Implementation is authorized within the scope and acceptance criteria below.
 
 ## 1. Purpose
 
@@ -45,7 +45,7 @@ No real customer data, payment rails, or real funds are involved. Use synthetic/
 
 The detailed microservices architecture identifies the eventual business capabilities, but it does not require every service to be scaffolded in this increment.
 
-**Proposal for review:** create two minimal, independently runnable ASP.NET Core hosts aligned with the first customer journey:
+**Approved initial host scope:** create two minimal, independently runnable ASP.NET Core hosts aligned with the first customer journey:
 
 1. `CustomerService` — host foundation only; no customer CRUD or persistence.
 2. `AccountService` — host foundation only; no account CRUD, balance, or persistence.
@@ -261,13 +261,13 @@ Assign distinct, documented local HTTP/HTTPS ports to the two hosts. Confirm the
 
 ## 16. Decisions requiring user review
 
-Please review and explicitly confirm:
+The user reviewed and approved the following decisions on 2026-12-15:
 
-1. **Initial service hosts:** approve CustomerService and AccountService as the only two minimal hosts in Increment 1, with Identity and other services added in later approved increments.
-2. **Health routes:** approve `/health/live` and `/health/ready`.
-3. **Test approach:** approve xUnit with ASP.NET Core integration tests using `WebApplicationFactory`.
-4. **Build policy:** approve central package management and shared build properties, with warnings-as-errors deferred until the baseline is clean.
-5. **Scope boundary:** confirm YARP, Kafka, PostgreSQL/EF Core, Docker deployment, business functionality, AI, and MCP remain excluded from Increment 1.
+1. **Initial service hosts:** CustomerService and AccountService are the only two minimal hosts in Increment 1; Identity and other services are added in later approved increments.
+2. **Health routes:** `/health/live` and `/health/ready`.
+3. **Test approach:** xUnit with ASP.NET Core integration tests using `WebApplicationFactory`.
+4. **Build policy:** central package management and shared build properties; warnings-as-errors deferred until the baseline is clean.
+5. **Scope boundary:** YARP, Kafka, PostgreSQL/EF Core, Docker deployment, business functionality, AI, and MCP remain excluded from Increment 1.
 
 ## 17. Completion and change control
 
@@ -275,4 +275,4 @@ Increment 1 is complete only when all approved acceptance criteria have validati
 
 Any change to the approved service set, dependency stack, or increment boundary must be reviewed before implementation. Material technology or architecture changes require an ADR update or a new ADR.
 
-**Current state: Planning document only. No application code or project files have been created.**
+**Current state:** Approved for implementation. Implementation and validation evidence will be recorded in this document before the increment is marked complete.
