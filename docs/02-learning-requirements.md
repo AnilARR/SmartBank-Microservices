@@ -1,84 +1,100 @@
-# SmartBank Learning Requirements
+# SmartBank System Requirements
 
 - **Status:** Draft
 - **Parent:** [Project overview](01-project-overview.md)
 
-This document defines the capabilities the learning project should demonstrate. Detailed feature-level specifications and test cases will be added before implementing each increment.
+This document establishes the initial system-level requirements for the SmartBank mini-banking application. Detailed business and feature specifications will refine these requirements before implementation.
 
-## 1. Functional learning requirements
+## 1. Functional requirements
 
-| ID | Requirement | Expected demonstration |
+| ID | Requirement | Expected system behavior |
 |---|---|---|
-| LRN-001 | Independent services | At least two ASP.NET Core services build and run separately. |
-| LRN-002 | Independent configuration | Each service has its own configuration and listening endpoint. |
-| LRN-003 | HTTP communication | One service calls another through a typed or named HttpClient. |
-| LRN-004 | Failure behavior | Caller handles timeout, unavailable destination, and non-success response. |
-| LRN-005 | API Gateway | Gateway routes external requests to the intended service. |
-| LRN-006 | Kafka producer | A service publishes a documented event to a Kafka topic. |
-| LRN-007 | Kafka consumer | Another service consumes and processes the event. |
-| LRN-008 | Consumer groups | Demonstrate consumer-group membership and partition assignment. |
-| LRN-009 | Delivery safety | Demonstrate duplicate-safe event handling and explain offset commits. |
-| LRN-010 | PostgreSQL ownership | Each service persists and migrates its own data without cross-service database access. |
-| LRN-011 | Containerized runtime | Services and local dependencies can be run using Docker Compose. |
-| LRN-012 | Automated validation | Unit and integration tests verify service behavior and contracts. |
-| LRN-013 | Observability | Correlation and trace context can be followed across service boundaries. |
-| LRN-014 | Security | External APIs are protected and service secrets are not committed. |
-| LRN-015 | CI | Pull requests run automated build and test checks. |
+| REQ-001 | Customer onboarding | Register and maintain customer profiles with validation and defined lifecycle states. |
+| REQ-002 | Identity and access | Authenticate users and authorize access to permitted customer and banking operations. |
+| REQ-003 | Account management | Open, view, and manage eligible bank accounts according to defined account rules. |
+| REQ-004 | Balance inquiry | Return accurate account and available-funds information. |
+| REQ-005 | Money transfer | Initiate and track transfers between eligible accounts with explicit state transitions. |
+| REQ-006 | Ledger posting | Record balanced debit and credit postings for completed financial movements. |
+| REQ-007 | Transaction history | Provide a consistent, traceable view of account transaction activity. |
+| REQ-008 | Notifications | Generate and track customer notifications for specified business events. |
+| REQ-009 | Auditability | Record relevant security and business actions with traceable identifiers. |
+| REQ-010 | Service independence | Run and deploy services independently with explicit contracts and ownership. |
+| REQ-011 | Synchronous integration | Support documented HTTP interactions where an immediate response is required. |
+| REQ-012 | Asynchronous integration | Publish and consume versioned business events using Apache Kafka. |
+| REQ-013 | Data ownership | Persist data within the owning service; prohibit direct cross-service database access. |
+| REQ-014 | Operational visibility | Expose health information and produce correlated logs, metrics, and traces. |
+| REQ-015 | Automated quality | Validate business rules, contracts, critical journeys, and failure behavior through automated tests. |
 
-## 2. Quality requirements
+## 2. Financial correctness requirements
 
-- **Maintainability:** service responsibilities and contracts are documented.
-- **Reliability:** timeouts, retries, cancellation, and message failure behavior are explicit.
-- **Observability:** logs are structured and requests/events can be correlated.
-- **Security:** least privilege, safe secret handling, and input validation are applied.
-- **Testability:** services can be tested independently and through integration tests.
-- **Portability:** local setup is documented and reproducible on the developer's Mac environment.
-- **Simplicity:** each increment introduces only the infrastructure needed for its learning objective.
+- **FIN-001:** A posted ledger transaction must have balanced debit and credit entries.
+- **FIN-002:** A transfer must not be posted more than once when the same client request is retried.
+- **FIN-003:** A transfer must follow documented states and permitted transitions.
+- **FIN-004:** Failure during a multi-step transfer must lead to a defined retry, pending, reversal, or compensation outcome; it must never silently leave an untraceable partial movement.
+- **FIN-005:** Available funds and account status must be validated according to the approved business rules.
+- **FIN-006:** Every financial movement must be traceable through stable transaction, transfer, and correlation identifiers.
+- **FIN-007:** Financial records must not be silently overwritten or deleted; corrections must follow an auditable adjustment or reversal process.
 
-## 3. Initial acceptance criteria
+## 3. Non-functional requirements
 
-### Independent service execution
+- **Security:** authentication, authorization, least privilege, secure secrets, and protection of sensitive data.
+- **Correctness:** transactional integrity within service boundaries and explicit distributed consistency behavior.
+- **Reliability:** bounded retries, idempotent processing, recovery from transient failures, and observable failed messages.
+- **Availability:** service dependencies and degraded behavior must be documented.
+- **Performance:** response-time and throughput targets will be set after workload assumptions are defined.
+- **Scalability:** services and Kafka consumers should be scalable according to workload and partitioning constraints.
+- **Auditability:** important customer, security, and financial operations must be traceable.
+- **Maintainability:** service responsibilities and contracts must be documented and independently testable.
+- **Observability:** structured logs, metrics, health checks, and distributed traces.
+- **Recoverability:** backup, restore, replay, reconciliation, and recovery procedures must be designed for persisted and event-driven workflows.
 
-- **AC-001:** Each initial service can be started without starting the other service.
-- **AC-002:** Each service exposes a health endpoint and responds independently.
-- **AC-003:** Each service uses a distinct local address/port documented in its configuration.
+## 4. Initial acceptance criteria
 
-### HTTP service communication
+### Service platform
 
-- **AC-004:** A request to the calling service triggers an HTTP request to the target service.
-- **AC-005:** The caller returns a documented response when the target succeeds.
-- **AC-006:** Timeout and target-unavailable scenarios are handled without an unhandled process failure.
-- **AC-007:** The target service can be replaced or stopped without requiring the caller to share its code or database.
+- **AC-001:** Each initial service builds and starts independently.
+- **AC-002:** Each service exposes documented liveness and readiness behavior.
+- **AC-003:** Service configuration and endpoints are independently configurable.
 
-### Kafka communication
+### Service communication
 
-- **AC-008:** A producer publishes an event matching the documented schema.
-- **AC-009:** A consumer in the intended consumer group receives and processes the event.
-- **AC-010:** The consumer's behavior when it receives the same event more than once is tested.
-- **AC-011:** The project documents how offsets and retries are handled.
-- **AC-012:** A failed event can be inspected and does not disappear silently.
+- **AC-004:** A documented HTTP request can be made from one service to another.
+- **AC-005:** The caller handles timeout, cancellation, unavailable destination, and non-success responses.
+- **AC-006:** API Gateway routes requests to the correct service without owning business rules.
 
-### Data ownership
+### Kafka integration
 
-- **AC-013:** Each service reads and writes only its own database.
-- **AC-014:** Service-to-service data exchange uses an API or an event contract.
-- **AC-015:** Database schema changes are applied through service-owned migrations.
+- **AC-007:** A producer publishes an event matching a versioned event contract.
+- **AC-008:** The intended consumer group receives and processes the event.
+- **AC-009:** Duplicate delivery does not cause duplicate business effects.
+- **AC-010:** Offset handling, retry, and dead-letter behavior are documented and tested.
 
-## 4. Constraints and assumptions
+### Data and financial integrity
 
-- The developer environment is macOS on Apple Silicon.
-- The project will target .NET 10, subject to SDK and package compatibility checks at implementation time.
-- PostgreSQL and Kafka will run locally during the learning phase, likely using containers.
-- The first implementation increment will prioritize HTTP communication before Kafka so the two interaction styles can be compared.
-- Banking data is synthetic and has no real financial value.
+- **AC-011:** Services access only their own persisted data.
+- **AC-012:** A successful ledger posting contains balanced debit and credit entries.
+- **AC-013:** Repeating a transfer request with the same idempotency key does not create another posting.
+- **AC-014:** A failed or interrupted transfer has a visible, recoverable state.
+- **AC-015:** A transaction can be traced across the relevant services using stable identifiers.
 
-## 5. Open questions
+## 5. Constraints and assumptions
 
-The following decisions must be settled in the relevant design documents before implementation:
+- Target runtime: .NET 10, subject to SDK and package compatibility checks.
+- Database: PostgreSQL, with service-owned databases or equivalent isolated ownership.
+- Messaging: Apache Kafka; RabbitMQ is not selected.
+- Local infrastructure will use containers where appropriate.
+- The initial environment uses synthetic data and does not process real funds.
+- The product scope and business rules will be refined in dedicated feature specifications.
 
-1. Exact initial service examples and their API contracts.
-2. Whether to run one PostgreSQL server with separate databases or schemas during local development.
-3. Kafka distribution and local container configuration.
-4. Event serialization and schema evolution approach.
-5. Retry and dead-letter topic naming and policy.
-6. Authentication authority and local token strategy.
+## 6. Open business decisions
+
+The following must be agreed before implementing affected features:
+
+1. Customer types and onboarding requirements.
+2. Supported account types, currencies, and account lifecycle.
+3. Transfer types, limits, fees, and eligibility rules.
+4. Available-balance and reservation semantics.
+5. Ledger account model and posting rules.
+6. Transfer failure, reversal, and reconciliation behavior.
+7. Authentication factors, roles, and authorization policies.
+8. Audit retention and notification delivery expectations.
