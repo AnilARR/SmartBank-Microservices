@@ -1,67 +1,74 @@
-# Implementation Roadmap
+# SmartBank Product Implementation Roadmap
 
 - **Status:** Proposed
-- **Rule:** Each increment requires a reviewed specification and acceptance criteria before coding.
+- **Rule:** Each increment requires a reviewed product/technical specification and acceptance criteria before coding.
 
-## Increment 0 — Repository and SDD foundation
+## Increment 0 — Product and SDD foundation
 
+- Confirm product scope, actors, customer journeys, and business rules.
 - Establish repository instructions and documentation structure.
-- Record project scope, requirements, architecture direction, and ADRs.
-- Review and resolve initial design questions.
+- Define initial service boundaries and architecture decisions.
+- Resolve open questions for the first end-to-end capability.
 
-## Increment 1 — Independent .NET services
+## Increment 1 — Service platform foundation
 
-- Create the .NET solution.
-- Create two independent ASP.NET Core Web API services.
-- Configure separate ports and health endpoints.
-- Build and run each service independently.
-- Add minimal tests and document local commands.
+- Create the .NET solution and independently deployable ASP.NET Core services.
+- Configure separate ports, health/readiness endpoints, and service-specific settings.
+- Establish shared operational conventions without coupling business domains.
+- Build, run, and test each service independently.
 
-## Increment 2 — Synchronous service communication
+## Increment 2 — Synchronous service communication and gateway
 
-- Define an API contract between the services.
-- Configure HttpClient through dependency injection.
-- Configure base addresses and timeouts.
-- Handle cancellation, unsuccessful responses, and service unavailability.
-- Test both successful and failure scenarios.
+- Specify API contracts and service dependencies.
+- Configure HttpClient through dependency injection, timeouts, and cancellation.
+- Handle unsuccessful responses and service unavailability.
+- Introduce YARP and validate external routing and gateway responsibilities.
 
-## Increment 3 — API Gateway
+## Increment 3 — Kafka event-driven integration
 
-- Introduce YARP.
-- Define routes and destinations.
-- Validate forwarding, headers, errors, and health behavior.
-- Confirm business rules remain in services.
+- Specify business event contracts and topic ownership.
+- Start Kafka locally and configure producers and consumers.
+- Demonstrate partition keys, consumer groups, offsets, and duplicate delivery.
+- Implement observable retry and dead-letter handling.
+- Introduce Outbox/Inbox where the business workflow requires reliable state/event coordination.
 
-## Increment 4 — Kafka fundamentals and integration
+## Increment 4 — PostgreSQL persistence and data ownership
 
-- Start Kafka locally.
-- Define event contracts and topics.
-- Implement a producer and consumer.
-- Demonstrate consumer groups, partition keys, offsets, and duplicate delivery.
-- Add retry and dead-letter behavior.
+- Define service-owned data models and database boundaries.
+- Add PostgreSQL persistence and migrations.
+- Implement repository/data access patterns appropriate to each service.
+- Add integration tests and verify that no service accesses another service's database.
 
-## Increment 5 — PostgreSQL and service data ownership
+## Increment 5 — Customer and account capabilities
 
-- Add PostgreSQL persistence.
-- Give each service an owned database.
-- Add migrations and integration tests.
-- Prohibit cross-service database access.
+- Specify customer onboarding and lifecycle.
+- Specify account opening, account status, and balance inquiry.
+- Implement authorization and ownership checks.
+- Validate business rules and audit behavior.
 
-## Increment 6 — Reliability patterns
+## Increment 6 — Ledger and money movement
 
-- Add idempotent processing.
-- Demonstrate retry, backoff, timeout, and circuit breaker.
-- Add Outbox and Inbox patterns where required.
-- Model a distributed workflow and compensation where appropriate.
+- Specify ledger accounts, journal entries, debit/credit rules, and posting invariants.
+- Specify transfer lifecycle, limits, available-funds rules, and concurrency behavior.
+- Implement idempotent transfer initiation and reliable posting workflow.
+- Handle reservations, failures, reversals/compensation, and stuck workflows.
+- Validate with integration and end-to-end tests, including retries and concurrent requests.
 
-## Increment 7 — Production engineering
+## Increment 7 — Transaction history and notifications
 
-- Add authentication and authorization.
-- Add structured logs, metrics, and distributed tracing.
-- Add Dockerfiles and Docker Compose.
-- Add GitHub Actions build and test pipeline.
-- Document operations, configuration, and failure recovery.
+- Build event-driven transaction history projections.
+- Implement notification generation and delivery tracking.
+- Handle duplicate events, retries, and poison messages.
+- Verify traceability from transfer to ledger posting, history, and notification.
+
+## Increment 8 — Production engineering and delivery
+
+- Complete authentication, authorization, service security, and audit controls.
+- Add structured logging, metrics, distributed tracing, and operational dashboards.
+- Add Dockerfiles and Docker Compose for reproducible local environments.
+- Add GitHub Actions build, test, and quality gates.
+- Document deployment, configuration, backup/restore, recovery, and reconciliation.
 
 ## Completion definition
 
-An increment is complete when its approved acceptance criteria pass, relevant automated tests pass, documentation is current, and known limitations are recorded.
+An increment is complete when its approved acceptance criteria pass, relevant automated tests pass, documentation is current, and known limitations are recorded. Critical financial workflows require explicit evidence for correctness, idempotency, concurrency, and recovery.
