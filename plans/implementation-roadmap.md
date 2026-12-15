@@ -64,11 +64,11 @@
 ## Increment 8 — AI Banking Assistant
 
 - Specify assistant use cases, user context, privacy, and conversation retention.
-- Build a separately deployable Python/FastAPI AI Assistant Service.
-- Add a provider adapter and safe model configuration.
-- Implement RAG over approved product/help content using PostgreSQL and pgvector as the initial candidate.
+- Build a separately deployable C#/.NET 10 ASP.NET Core AI Assistant Service.
+- Add Microsoft.Extensions.AI, a provider adapter, and safe model configuration.
+- Implement RAG over approved product/help content using PostgreSQL and pgvector, with .NET ingestion and vector abstractions evaluated for compatibility.
 - Add authenticated, read-only tools for account, balance, transaction, and transfer-status queries.
-- Add LangGraph-based agent workflows only after tool contracts and state handling are specified.
+- Add Microsoft Agent Framework for .NET workflows only after tool contracts and state handling are specified.
 - Evaluate grounding, hallucination, prompt injection, data isolation, and tool authorization.
 - Keep money movement disabled in the initial AI release; a later increment may add a separately approved confirmation-bound Transfer Service command.
 
