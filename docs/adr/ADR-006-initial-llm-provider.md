@@ -1,6 +1,6 @@
 # ADR-006: Initial LLM Provider for SmartBank AI Assistant
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owners:** SmartBank project
 
@@ -12,19 +12,19 @@ The first development iteration uses synthetic customer and account data. A prod
 
 ## Decision
 
-1. Use the **OpenAI API as the initial development provider**, accessed through the Microsoft.Extensions.AI OpenAI adapter.
+1. Use the **OpenAI API** as SmartBank's selected LLM provider for development and the initial application integration, accessed through the Microsoft.Extensions.AI OpenAI adapter.
 2. Use synthetic SmartBank data during local development and evaluation.
 3. Keep chat and embedding model identifiers, endpoints, and credentials in configuration and dependency injection. Do not hardcode model IDs in business logic.
-4. Keep **Azure OpenAI as the preferred production candidate for evaluation**, not as an automatically approved production decision.
-5. Before any production provider receives customer-specific data, complete security, privacy, data residency, retention, contractual, availability, and cost reviews.
-6. Keep the provider boundary replaceable so another provider supported by Microsoft.Extensions.AI / Agent Framework can be adopted without changing domain-service contracts.
+4. Use the user's existing OpenAI API key through local user-secrets/environment configuration; never commit it or expose it to the browser/client.
+5. Before connecting real customer-specific data in any hosted environment, complete security, privacy, data handling, retention, contractual, availability, and cost reviews for the OpenAI API usage.
+6. Keep a provider abstraction so a different provider can be considered later through a separately reviewed ADR. OpenAI remains the selected provider; Azure OpenAI is not part of the current implementation decision.
 
 ## Rationale
 
 - The OpenAI .NET integration can be adapted to the IChatClient abstraction through Microsoft.Extensions.AI.
 - The same abstraction supports provider changes with minimal application-code changes.
 - OpenAI API provides a straightforward development path using synthetic data.
-- Azure OpenAI is a candidate for a later Azure-hosted environment with enterprise identity and governance requirements, subject to review.
+- The OpenAI API is the selected provider for the initial implementation because the project already has an API key available.
 
 ## Model and embedding configuration
 
@@ -42,12 +42,12 @@ The first development iteration uses synthetic customer and account data. A prod
 
 ### Trade-offs
 - The team must test provider-specific behavior, rate limits, structured output, tool calling, and embedding compatibility.
-- Production use remains blocked until the provider/data-handling review is completed.
+- Any use with real customer financial data remains blocked until the provider/data-handling review is completed.
 - Re-embedding is required when changing embedding model dimensions or incompatible vector representations.
 
 ## Alternatives considered
 
-1. **Azure OpenAI from day one:** viable, but requires an Azure resource/deployment and environment configuration. Keep as production candidate; local development may use direct OpenAI API with synthetic data.
+1. **Azure OpenAI:** not selected for the current implementation; it may be reconsidered through a future ADR if requirements change.
 2. **Anthropic or another hosted provider as initial default:** viable through provider integrations, but not selected as the initial implementation default.
 3. **Local model through Ollama:** useful for offline experiments, but model quality, operational footprint, and embedding compatibility need separate evaluation before adoption.
 
