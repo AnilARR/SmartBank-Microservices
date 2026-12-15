@@ -125,7 +125,7 @@ Behavior:
 | Selected LLM provider | OpenAI API through Microsoft.Extensions.AI OpenAI adapter |
 | Provider configuration | OpenAI API endpoint and model settings in secure configuration |
 | Agent framework | Defer Microsoft Agent Framework until a genuinely multi-step workflow is approved |
-| Tool calling | Explicit allowlisted .NET functions with Microsoft.Extensions.AI function invocation |
+| Tool integration | SmartBank MCP Server using the official MCP C# SDK; MCP client in AI Assistant; allowlisted read-only tools supplied through Microsoft.Extensions.AI |
 | RAG vector store | PostgreSQL with pgvector |
 | pgvector integration | Npgsql and Pgvector.EntityFrameworkCore; verify exact package versions against EF Core 10 |
 | Conversation persistence | AI-service-owned PostgreSQL schema/database |
@@ -160,7 +160,20 @@ Each chunk must preserve document ID, title, source URI/path, version, section/p
 
 Do not put real customer financial or identity data into this knowledge index. Customer-specific facts are fetched at answer time from authorized domain APIs.
 
-## 7. Read-only tool catalogue
+## 7. MCP integration and read-only tool catalogue
+
+The first release includes a dedicated SmartBank MCP Server implemented in C#/.NET 10 using the official MCP C# SDK. The AI Assistant Service hosts an MCP client and connects to this server over authenticated, internal Streamable HTTP.
+
+The MCP server is an adapter over domain APIs, not a new banking system of record:
+- It calls Customer, Account, Ledger, Transaction History, and Transfer APIs through typed HTTP clients.
+- It does not connect directly to banking databases.
+- Domain APIs remain responsible for business rules, data ownership, and authorization.
+- The MCP client discovers tools, but the AI Assistant applies an application-owned allowlist before exposing them to the model.
+- Tool execution uses trusted server-side identity and independently enforced domain authorization.
+
+The first release uses read-only tools only. The MCP endpoint is internal-only and is not exposed publicly through YARP. Authenticate the MCP client, use TLS in hosted environments, and apply request limits, timeouts, cancellation, correlation IDs, and audit logging. Use the official MCP C# SDK and its ASP.NET Core server package; pin compatible versions during implementation.
+
+### Initial MCP tools
 
 | Tool ID | Tool purpose | Domain owner | Permission |
 |---|---|---|---|
@@ -169,6 +182,10 @@ Do not put real customer financial or identity data into this knowledge index. C
 | AI-TOOL-003 | Get available balance for an owned account | Ledger Service (or approved Account façade) | Authenticated customer, own account only |
 | AI-TOOL-004 | Get recent transactions for an owned account | Transaction History Service | Authenticated customer, own account only |
 | AI-TOOL-005 | Get transfer status/details for an owned transfer | Transfer Service | Authenticated customer, own transfer only |
+
+MCP resources may expose approved product guides, feature documentation, and glossary entries. MCP prompts may expose reviewed templates for FAQ, account explanation, or guided navigation. Neither resources nor prompts grant customer-data access or change tool permissions.
+
+The AI Assistant connects to MCP itself and controls tool discovery and invocation. We will not use OpenAI-hosted direct remote-MCP execution in the first implementation; this keeps identity propagation, authorization, auditing, and tool approval within SmartBank.
 
 Tool implementation requirements:
 - Derive the customer/user identity from validated server-side claims; never accept model-supplied customer IDs as authority.
@@ -231,6 +248,12 @@ The assistant must:
 - AC-010: every tool invocation is correlated and auditable without logging unnecessary sensitive content.
 - AC-011: no state-changing banking operation is available through the AI assistant in the first release.
 - AC-012: chat and embedding providers can be changed through configuration/DI without changing domain-service contracts.
+- AC-013: the SmartBank MCP Server is a .NET 10 service using the official MCP C# SDK.
+- AC-014: the AI Assistant connects as an MCP client and exposes only application-allowlisted tools to the model.
+- AC-015: MCP tools call authenticated domain APIs and never access banking databases directly.
+- AC-016: MCP requests preserve trusted customer identity, and domain services independently enforce ownership and authorization.
+- AC-017: the first-release MCP endpoint is internal-only, authenticated, and uses Streamable HTTP; no state-changing MCP tool is enabled.
+- AC-018: approved product/help resources and reviewed prompts may be exposed through MCP without granting customer-data access.
 
 ## 12. Open decisions before implementation
 
@@ -246,3 +269,4 @@ The assistant must:
 - [AI Assistant and Agent Architecture](../docs/05-ai-assistant-architecture.md)
 - [Detailed microservices architecture](../docs/04-microservices-architecture.md)
 - [ADR-005: .NET AI stack](../docs/adr/ADR-005-dotnet-ai-stack.md)
+- [ADR-007: MCP integration](../docs/adr/ADR-007-mcp-integration.md)
