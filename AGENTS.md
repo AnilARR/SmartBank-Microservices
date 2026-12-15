@@ -4,56 +4,61 @@ These instructions apply to all work in this repository. Tool-specific agent fil
 
 ## Project intent
 
-SmartBank is a hands-on project for refreshing production-oriented .NET microservices engineering. The banking domain is an illustrative scenario. The primary learning objective is understanding service architecture, independent execution and deployment, communication patterns, reliability, and operational practices.
+SmartBank is a realistic, end-to-end mini-banking application built with independently deployable .NET microservices. It is not a throwaway demo or a set of disconnected sample APIs. It must implement coherent banking workflows, meaningful business rules, persistent data, service-to-service communication, and production-oriented engineering practices.
 
-This is a learning system, not a real banking or payment product.
+The application is initially developed and verified in a local environment. Do not represent it as a regulated, certified, or live banking platform, and do not connect it to real banking rails or process real funds without a separately approved production and compliance scope. Use synthetic data.
 
 ## Specification-Driven Development
 
 Follow this workflow for every meaningful feature:
 
-1. **Discover**: identify the user problem, scope, constraints, and existing project conventions.
-2. **Specify**: write or update the feature specification before implementation.
-3. **Define acceptance criteria**: make expected behavior observable and testable.
-4. **Design**: document affected services, contracts, data ownership, communication, failure behavior, and security considerations.
+1. **Discover**: identify the business problem, actors, scope, constraints, and existing project conventions.
+2. **Specify**: write or update the business and feature specification before implementation.
+3. **Define acceptance criteria**: make expected business behavior observable and testable, including edge cases and failure scenarios.
+4. **Design**: document affected services, contracts, data ownership, communication, consistency, failure recovery, and security.
 5. **Plan**: break the approved specification into small implementation tasks.
 6. **Implement**: make only changes required by the approved specification.
-7. **Validate**: run relevant unit, integration, contract, and/or end-to-end tests and report results.
-8. **Document**: update specifications, architecture diagrams, ADRs, and setup documentation when behavior or decisions change.
+7. **Validate**: run relevant unit, integration, contract, and end-to-end tests and report results.
+8. **Document**: update specifications, architecture diagrams, ADRs, and operational documentation when behavior or decisions change.
 
-Do not begin implementation when the required specification is missing, materially ambiguous, or not yet reviewed. Ask for clarification only when a material decision cannot be safely resolved from existing requirements.
+Do not begin implementation when the required specification is missing, materially ambiguous, or not yet reviewed. Ask for clarification only when a material business or technical decision cannot be safely resolved from existing requirements.
 
 ## Specification requirements
 
 A feature specification should include, where applicable:
 
-- Purpose and context
+- Business purpose and context
 - Goals and explicit non-goals
 - Actors and triggering conditions
-- Functional behavior
+- Business rules and invariants
+- Functional behavior and state transitions
 - API or event contracts
 - Data ownership and persistence rules
 - Validation and error behavior
-- Security and privacy considerations
-- Reliability and failure scenarios
+- Security, privacy, and audit requirements
+- Reliability and failure/recovery scenarios
 - Observability requirements
 - Acceptance criteria
-- Test scenarios and dependencies
+- Automated test scenarios and dependencies
 
 Use stable identifiers for requirements and acceptance criteria (for example, `REQ-001` and `AC-001`).
 
 ## Architecture principles
 
-- A service owns its business capabilities and persisted data.
+- A service owns a cohesive business capability and its persisted data.
 - A service must not read or write another service's database directly.
+- Define boundaries around business capabilities and consistency needs, not simply around tables or CRUD endpoints.
 - Prefer clear, explicit contracts over shared implementation coupling.
-- Use synchronous HTTP only when an immediate response or query is required.
-- Use Apache Kafka for asynchronous events and eventual-consistency workflows where appropriate.
-- Do not introduce distributed transactions casually; document consistency and recovery behavior.
+- Use synchronous HTTP when an immediate response or query is required.
+- Use Apache Kafka for appropriate asynchronous events and eventual-consistency workflows.
+- Treat financial state changes as controlled business operations with auditable state transitions.
+- Use a ledger model for money movement; posted debit and credit entries must balance.
+- Protect commands that may be retried with idempotency.
+- Do not introduce distributed transactions casually; document consistency, compensation, and recovery behavior.
 - Make event consumers safe against duplicate delivery.
 - Design for timeouts, retries, backoff, cancellation, and partial failure.
 - Keep services independently runnable and deployable.
-- Prefer the simplest design that demonstrates the intended microservices concept.
+- Prefer the simplest design that satisfies the business requirements without sacrificing correctness.
 
 ## Technology direction
 
@@ -79,7 +84,7 @@ Do not upgrade, replace, or add major technologies without updating or creating 
 - Use structured logging; never log credentials, tokens, or sensitive customer data.
 - Handle errors explicitly; do not swallow exceptions.
 - Keep configuration environment-specific and avoid hard-coded endpoints.
-- Add automated tests for business behavior and important failure cases.
+- Add automated tests for business behavior, invariants, concurrency, and important failure cases.
 - Avoid premature abstractions and unnecessary shared libraries.
 
 ## Testing and validation
@@ -87,16 +92,17 @@ Do not upgrade, replace, or add major technologies without updating or creating 
 - Every behavior change needs relevant automated tests.
 - Unit tests cover domain and application behavior without infrastructure.
 - Integration tests verify persistence, HTTP boundaries, Kafka behavior, and service wiring where applicable.
-- Contract tests should protect API and event compatibility as the project grows.
+- Contract tests should protect API and event compatibility.
+- End-to-end tests should cover critical customer journeys and money movement workflows.
 - State exactly which commands were run and whether they passed.
 - Do not claim a test passed unless it was executed and its result observed.
 
 ## Documentation and ADRs
 
 - Keep the documentation index current.
-- Record material architecture choices as numbered ADRs with context, decision, alternatives, consequences, and status.
+- Record material architecture choices as numbered ADRs with context, decision, alternatives, and consequences.
 - Update diagrams when service dependencies or communication paths change.
-- Mark assumptions and unresolved decisions explicitly.
+- Mark assumptions and unresolved business rules explicitly.
 
 ## Git workflow
 
@@ -107,4 +113,4 @@ Do not upgrade, replace, or add major technologies without updating or creating 
 
 ## Current phase
 
-The repository is in the documentation and architecture phase. Do not create application source code, project files, Dockerfiles, or deployment workflows until the relevant specifications and implementation plan have been reviewed.
+The repository is in the product requirements and architecture phase. Do not create application source code, project files, Dockerfiles, or deployment workflows until the relevant business and technical specifications and implementation plan have been reviewed.
