@@ -14,7 +14,7 @@ The initial release uses synthetic data and local infrastructure. It is not conn
 
 ## 2. Proposed service landscape
 
-The initial design uses seven business services. These are capability boundaries, not a requirement to create a service for every table or endpoint.
+The initial design uses eight business services, including the AI Assistant Service. These are capability boundaries, not a requirement to create a service for every table or endpoint. These are capability boundaries, not a requirement to create a service for every table or endpoint.
 
 | Service | Owns | Main responsibilities |
 |---|---|---|
@@ -24,7 +24,7 @@ The initial design uses seven business services. These are capability boundaries
 | Transfer Service | Transfer requests, idempotency records, transfer lifecycle | Accept transfer commands, coordinate validation and ledger posting, expose status |
 | Ledger Service | Ledger accounts, journal transactions, entries and holds if needed | Enforce financial invariants, post balanced entries, provide authoritative balances |
 | Transaction History Service | Read-optimized transaction projections | Consume events and provide paginated transaction history |
-| Notification Service | Notification requests, delivery attempts and outcomes | Consume events and deliver notifications through replaceable adapters |
+| Notification Service | Notification requests, delivery attempts and outcomes | Consume events and deliver notifications through replaceable adapters |\n| AI Assistant Service | Conversation/agent workflow metadata and retrieval metadata | Provide conversational assistance, RAG, and controlled API-based agent workflows; never own banking records |
 
 ### 2.1 Identity Service
 - Authenticates users and issues access tokens.
@@ -133,7 +133,7 @@ Use Kafka for events and downstream work that does not need to complete inside t
 - Transfer lifecycle events.
 - Ledger posting events.
 - Transaction-history projection updates.
-- Notification requests.
+- Notification requests.\n- Selected AI-related domain events only where an approved use case requires them; AI tool calls still use authenticated domain APIs.
 
 Initial topic candidates:
 - customer.events.v1
@@ -247,11 +247,11 @@ The seed/funding mechanism is for local test setup only and must be explicitly r
 
 ## 11. Decisions requiring review before implementation
 
-1. Confirm the seven-service boundary or identify services to merge/defer for the first release.
+1. Confirm the eight-service target boundary, including the AI Assistant Service, and decide which capabilities are deferred from the first release.
 2. Confirm the first-release account currencies and whether transfers are same-currency only.
 3. Confirm the initial authentication approach and whether a dedicated Identity Service is required in the first vertical slice.
 4. Confirm whether the first release needs an operational/admin interface or API-only operations.
-5. Set measurable non-functional targets after defining the local development and expected demonstration workload.
+5. Set measurable non-functional targets after defining the local development and expected demonstration workload.\n6. Review the AI-specific decisions in [05-ai-assistant-architecture.md](05-ai-assistant-architecture.md), including provider, orchestration, retrieval, privacy, and action-confirmation scope.
 
 ## 12. Acceptance criteria for this architecture
 
@@ -264,12 +264,12 @@ The seed/funding mechanism is for local test setup only and must be explicitly r
 - Transfer state can recover from a timeout where the ledger outcome is initially unknown.
 - Kafka consumers tolerate duplicate events.
 - History and notification failures do not invalidate a committed ledger posting.
-- The first vertical slice can be run locally using documented commands and synthetic data.
+- The first vertical slice can be run locally using documented commands and synthetic data.\n- AI Assistant has no direct access to banking databases and can invoke only allowlisted, authenticated domain APIs.\n- AI-assisted state-changing actions remain disabled until a separately reviewed confirmation workflow is implemented.
 
 ## 13. Related documents
 
 - [Project overview](01-project-overview.md)
 - [System requirements](02-learning-requirements.md)
-- [Initial architecture](03-initial-architecture.md)
+- [Initial architecture](03-initial-architecture.md)\n- [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md)
 - [Architecture Decision Records](adr/README.md)
 - [Implementation roadmap](../plans/implementation-roadmap.md)
