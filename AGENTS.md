@@ -117,4 +117,4 @@ Do not introduce a Python application/runtime for AI; SmartBank AI services are 
 
 ## Current phase
 
-The repository is in the product requirements and architecture phase. Do not create application source code, project files, Dockerfiles, or deployment workflows until the relevant business and technical specifications and implementation plan have been reviewed.
+The product requirements and architecture foundation remains subject to the review statuses of its documents. Increment 1 — Service Platform Foundation has been explicitly approved by the user on 2026-12-15; its approved scope and acceptance criteria are recorded in `plans/increment-1-service-platform-foundation.md`. Implementation is authorized only within that increment's approved boundaries. YARP remains deferred to Increment 2, Apache Kafka to Increment 3, and PostgreSQL/EF Core to Increment 4. Other features and increments remain documentation/planning-only until separately reviewed and approved.
