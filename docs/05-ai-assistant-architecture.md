@@ -65,16 +65,18 @@ Microsoft.Extensions.AI is the provider-neutral model integration layer; it is n
 
 ### Initial provider decision
 
-- **Development default:** OpenAI API through the Microsoft.Extensions.AI OpenAI adapter, using synthetic SmartBank data.
-- **Production candidate:** Azure OpenAI, subject to security, privacy, residency, retention, contractual, and cost review.
+- **Selected provider:** OpenAI API through the Microsoft.Extensions.AI OpenAI adapter, using the existing project API key.
+- **Data during development:** synthetic SmartBank data only.
 - **Provider boundary:** chat model, embedding model, endpoint, and credentials are configuration/DI concerns. Do not hardcode model identifiers in domain logic.
+- **Secret handling:** store the key in .NET user-secrets locally or environment/secret-store configuration in hosted environments. Never commit it or expose it to a browser.
 - **Embedding compatibility:** the configured embedding model and vector column dimension must match. Changing embedding model/dimensions requires a versioned re-embedding and index migration plan.
+- **Real customer data:** do not send real customer financial information to the OpenAI API until a separate privacy, security, and data-handling review is completed.
 
 Microsoft.Extensions.AI provides provider-neutral chat and embedding interfaces, and its OpenAI adapter supports the IChatClient integration. The .NET AI ecosystem also documents OpenAI and Azure OpenAI options. See [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/core/extensions/artificial-intelligence), [OpenAI adapter](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI), and [.NET AI quickstart](https://learn.microsoft.com/en-us/dotnet/ai/quickstarts/prompt-model).
 
 Use pgvector-dotnet with Npgsql/EF Core for PostgreSQL vector operations; its EF Core integration documents support for EF Core 10. See [pgvector .NET documentation](https://www.npgsql.org/efcore/mapping/vector-search.html).
 
-Do not connect real customer financial data to a general consumer model endpoint. Any production provider must pass data-handling and security review before receiving customer-specific context.
+Do not connect real customer financial data to the OpenAI API until the project's data-handling, privacy, and security review is approved.
 
 ## 5. Logical integration
 
@@ -259,7 +261,7 @@ The confirmation endpoint must validate that the action belongs to the authentic
 
 ## 14. Decisions requiring review
 
-1. Use OpenAI API as the initial development provider with synthetic data; evaluate Azure OpenAI for production after data/security review.
+1. OpenAI API is the selected provider for this project; confirm exact chat and embedding models and dimensions before implementation.
 2. Use Microsoft.Extensions.AI for provider-neutral chat and embedding abstractions.
 3. Use PostgreSQL with pgvector and pgvector-dotnet/Npgsql/EF Core integration; pin compatible package versions after testing.
 4. Use Microsoft Agent Framework for .NET only when a later workflow requires explicit orchestration or human approval.
