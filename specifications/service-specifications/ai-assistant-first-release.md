@@ -3,7 +3,7 @@
 **Status:** Draft for review  
 **Parent architecture:** [AI Assistant and Agent Architecture](../docs/05-ai-assistant-architecture.md)  
 **Service runtime:** C# / .NET 10 / ASP.NET Core Web API  
-**Initial LLM provider:** OpenAI API for local development with synthetic data  
+**Selected LLM provider:** OpenAI API, using the existing project API key for development with synthetic data  
 **Retrieval store:** PostgreSQL with pgvector
 
 ## 1. Business purpose
@@ -122,8 +122,8 @@ Behavior:
 |---|---|
 | Service | ASP.NET Core Web API, C# / .NET 10 |
 | Chat and embedding abstractions | Microsoft.Extensions.AI |
-| Initial development provider | OpenAI API behind the provider abstraction |
-| Enterprise deployment candidate | Azure OpenAI, subject to data/security review |
+| Selected LLM provider | OpenAI API through Microsoft.Extensions.AI OpenAI adapter |
+| Provider configuration | OpenAI API endpoint and model settings in secure configuration |
 | Agent framework | Defer Microsoft Agent Framework until a genuinely multi-step workflow is approved |
 | Tool calling | Explicit allowlisted .NET functions with Microsoft.Extensions.AI function invocation |
 | RAG vector store | PostgreSQL with pgvector |
@@ -132,9 +132,11 @@ Behavior:
 | Domain calls | Typed HttpClient with delegated/trusted identity context |
 | Telemetry | Structured logs, metrics, distributed traces; never log secrets or full sensitive prompts by default |
 
-OpenAI is the initial development provider only. Keep chat model name, embedding model name, endpoint, and credentials in configuration. Do not hardcode a model ID into domain logic. Chat and embedding models are independently configurable.
+OpenAI API is the selected provider for this project. Use the existing API key through .NET configuration backed by local user-secrets or environment variables. Never commit the key, put it in frontend code, return it in an API response, or log it.
 
-Azure OpenAI is a production candidate if SmartBank later requires Azure-hosted deployment, identity integration, regional controls, or additional enterprise governance. The production provider must be selected only after reviewing data handling, residency, retention, contractual terms, security, availability, and cost.
+Keep chat model name, embedding model name, endpoint, and credentials in configuration. Do not hardcode model IDs into domain logic. Chat and embedding models are independently configurable. Keep the provider integration behind Microsoft.Extensions.AI so a future provider change can be made through a separately reviewed architecture decision.
+
+Use synthetic data during local development. Before sending any real customer-specific financial data to the OpenAI API, complete a separate security, privacy, data handling, retention, and contractual review.
 
 ## 6. RAG knowledge scope and ingestion
 
@@ -232,7 +234,7 @@ The assistant must:
 
 ## 12. Open decisions before implementation
 
-1. Confirm the OpenAI API as the initial local-development provider; keep Azure OpenAI as the production candidate pending security and data-handling review.
+1. OpenAI API is selected for the SmartBank implementation. Confirm the exact chat and embedding model names and embedding dimensions before coding.
 2. Select chat and embedding model deployments after checking quality, latency, cost, and embedding dimensions.
 3. Finalize the balance endpoint owner and contract.
 4. Decide the approved initial FAQ/help documents and their content owner.
