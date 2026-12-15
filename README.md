@@ -6,7 +6,7 @@ The system is developed using **Specification-Driven Development (SDD)**. Requir
 
 ## Product direction
 
-SmartBank will model core digital-banking capabilities such as customer onboarding, account management, balances, fund transfers, ledger postings, transaction history, authentication, and notifications. The exact scope and rules will be specified before implementation.
+SmartBank will model core digital-banking capabilities such as customer onboarding, account management, balances, fund transfers, ledger postings, transaction history, authentication, notifications, and an AI Banking Assistant. The assistant will answer product questions, summarize authorized account activity, and later support carefully controlled agent workflows. The exact scope and rules will be specified before implementation.
 
 The application should behave like a coherent banking system, not a collection of disconnected sample APIs. Financial workflows must have explicit invariants, auditability, idempotency, and failure recovery.
 
@@ -23,9 +23,9 @@ The application should behave like a coherent banking system, not a collection o
 | API Gateway | YARP |
 | Containers | Docker and Docker Compose |
 | Source control | GitHub |
-| CI/CD | GitHub Actions |
+| AI Assistant | Python, FastAPI, LangGraph (proposed) |\n| AI retrieval | RAG with PostgreSQL/pgvector (proposed) |\n| CI/CD | GitHub Actions |
 
-Services will own their data and communicate through documented APIs and integration events. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
+Services will own their data and communicate through documented APIs and integration events. The AI Assistant is a separate capability that uses authenticated, allowlisted APIs; it has no direct access to banking databases and cannot independently post financial transactions. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
 
 ## Engineering principles
 
@@ -47,7 +47,7 @@ Services will own their data and communicate through documented APIs and integra
 6. Run automated tests and validate acceptance criteria.
 7. Update documentation when decisions or behavior change.
 
-See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index.
+See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index. The [AI Assistant architecture](docs/05-ai-assistant-architecture.md) defines the RAG, agent, privacy, and action-confirmation approach.
 
 ## Current status
 
