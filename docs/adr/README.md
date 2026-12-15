@@ -19,3 +19,4 @@ ADRs capture material technical decisions and their trade-offs. They are immutab
 | [ADR-004](ADR-004-sdd.md) | Use Specification-Driven Development | Proposed |
 | [ADR-005](ADR-005-dotnet-ai-stack.md) | Implement the AI Assistant using .NET-native AI libraries and frameworks | Accepted |
 | [ADR-006](ADR-006-initial-llm-provider.md) | Use the OpenAI API as the selected LLM provider | Accepted |
+| [ADR-007](ADR-007-mcp-integration.md) | Add an internal .NET MCP server and AI Assistant MCP client | Accepted |
