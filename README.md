@@ -28,10 +28,11 @@ The application should behave like a coherent banking system, not a collection o
 | Agent orchestration (later phase) | Microsoft Agent Framework for .NET |
 | AI retrieval | RAG with PostgreSQL / pgvector |
 | Selected AI provider | OpenAI API via Microsoft.Extensions.AI |
+| AI tool interoperability | Model Context Protocol (MCP), official C# SDK |
 
 | CI/CD | GitHub Actions |
 
-Services will own their data and communicate through documented APIs and integration events. The AI Assistant is a separately deployable .NET API/microservice that uses the OpenAI API through Microsoft.Extensions.AI and authenticated, allowlisted SmartBank APIs. It has no direct access to banking databases and cannot independently post financial transactions. No Python runtime is required. Build and validate core banking APIs first; integrate the AI Assistant with those APIs afterward. Keep the OpenAI API key server-side in secure configuration. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
+Services will own their data and communicate through documented APIs and integration events. The AI Assistant is a separately deployable .NET API/microservice that uses the OpenAI API through Microsoft.Extensions.AI and an MCP client to discover and invoke allowlisted tools from the internal SmartBank MCP Server. The MCP Server is a .NET 10 adapter over authenticated SmartBank APIs; it does not access banking databases directly. It has no direct access to banking databases and cannot independently post financial transactions. No Python runtime is required. Build and validate core banking APIs first; integrate the AI Assistant with those APIs afterward. Keep the OpenAI API key server-side in secure configuration. HTTP will be used where an immediate response is required; Kafka will support asynchronous event-driven workflows. Kafka is the selected messaging technology; RabbitMQ is not in scope.
 
 ## Engineering principles
 
@@ -53,7 +54,7 @@ Services will own their data and communicate through documented APIs and integra
 6. Run automated tests and validate acceptance criteria.
 7. Update documentation when decisions or behavior change.
 
-See [AI Assistant First Release Specification](specifications/service-specifications/ai-assistant-first-release.md) and [ADR-006](docs/adr/ADR-006-initial-llm-provider.md) for the initial AI use cases and provider direction. See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index. The [AI Assistant architecture](docs/05-ai-assistant-architecture.md) defines the RAG, agent, privacy, and action-confirmation approach.
+See [AI Assistant First Release Specification](specifications/service-specifications/ai-assistant-first-release.md), [ADR-006](docs/adr/ADR-006-initial-llm-provider.md), and [ADR-007](docs/adr/ADR-007-mcp-integration.md) for AI use cases, OpenAI provider selection, and MCP integration. See [AGENTS.md](AGENTS.md) for repository-wide engineering rules and [docs/](docs/README.md) for the documentation index. The [AI Assistant architecture](docs/05-ai-assistant-architecture.md) defines the RAG, agent, privacy, and action-confirmation approach.
 
 ## Current status
 
