@@ -70,7 +70,6 @@
 - Keep the MCP endpoint internal-only, authenticated, and backed by existing domain APIs; never access service databases directly.
 - Integrate the selected OpenAI API provider through Microsoft.Extensions.AI, using the project's existing API key from secure configuration.
 - Keep the OpenAI key exclusively on the server; never expose it in client code or commit it to Git.
-
 - Implement RAG over approved product/help content using PostgreSQL/pgvector with pgvector-dotnet and Npgsql/EF Core; keep customer-specific data out of the general knowledge index.
 - Implement the six read-only use cases in specifications/service-specifications/ai-assistant-first-release.md: FAQ, account overview, balance inquiry, transaction lookup/explanation, transfer status, and guided navigation.
 - Use MCP tools for account, balance, transaction, transfer-status, and approved knowledge operations; use MCP resources/prompts only for approved knowledge and reviewed templates.
