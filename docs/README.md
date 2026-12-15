@@ -8,7 +8,8 @@ This folder contains the SmartBank product overview, system requirements, archit
 |---|---|---|
 | [Project overview](01-project-overview.md) | Product purpose, banking capabilities, scope, and constraints | Draft |
 | [System requirements](02-learning-requirements.md) | Functional, financial-correctness, and quality requirements | Draft |
-| [Initial architecture](03-initial-architecture.md) | Microservices topology, ownership, communication, and reliability direction | Draft |
+| [Initial architecture](03-initial-architecture.md) | High-level microservices topology and architecture principles | Draft |
+| [Detailed microservices architecture](04-microservices-architecture.md) | Service boundaries, ownership, HTTP/Kafka communication, transfer workflow, reliability, and acceptance criteria | Draft for review |
 
 ## Architecture Decision Records
 
