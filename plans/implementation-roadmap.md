@@ -65,11 +65,15 @@
 
 - Specify assistant use cases, user context, privacy, and conversation retention.
 - Build a separately deployable C#/.NET 10 ASP.NET Core AI Assistant API after the core banking APIs are available.
+- Build a dedicated SmartBank MCP Server using the official MCP C# SDK and ASP.NET Core Streamable HTTP transport.
+- Add an MCP client to the AI Assistant; discover and expose only application-allowlisted read-only MCP tools through Microsoft.Extensions.AI.
+- Keep the MCP endpoint internal-only, authenticated, and backed by existing domain APIs; never access service databases directly.
 - Integrate the selected OpenAI API provider through Microsoft.Extensions.AI, using the project's existing API key from secure configuration.
 - Keep the OpenAI key exclusively on the server; never expose it in client code or commit it to Git.
 
 - Implement RAG over approved product/help content using PostgreSQL/pgvector with pgvector-dotnet and Npgsql/EF Core; keep customer-specific data out of the general knowledge index.
 - Implement the six read-only use cases in specifications/service-specifications/ai-assistant-first-release.md: FAQ, account overview, balance inquiry, transaction lookup/explanation, transfer status, and guided navigation.
+- Use MCP tools for account, balance, transaction, transfer-status, and approved knowledge operations; use MCP resources/prompts only for approved knowledge and reviewed templates.
 - Start with Microsoft.Extensions.AI function calling and deterministic .NET application code; introduce Microsoft Agent Framework for .NET only for later multi-step workflows requiring checkpoints or human approval.
 - Evaluate grounding, hallucination, prompt injection, data isolation, and tool authorization.
 - Keep money movement disabled in the initial AI release; a later increment may add a separately approved confirmation-bound Transfer Service command.
@@ -84,7 +88,7 @@
 
 ## Implementation sequencing note
 
-Build and validate the core banking APIs as independently deployable .NET microservices first. The AI Assistant is also a .NET API/microservice, but it depends on those banking APIs for authenticated account, balance, transaction, and transfer-status tools. Build its first FAQ/RAG slice with synthetic data, then integrate read-only banking tools as their domain APIs become available. The AI Assistant calls the OpenAI API for language understanding/generation; OpenAI does not replace the SmartBank APIs or access their databases.
+Build and validate the core banking APIs as independently deployable .NET microservices first. The AI Assistant is also a .NET API/microservice, but it depends on those banking APIs for authenticated account, balance, transaction, and transfer-status tools. Build its first FAQ/RAG slice with synthetic data, then integrate read-only banking tools as their domain APIs become available. The AI Assistant calls the OpenAI API for language understanding/generation and uses its MCP client to call the SmartBank MCP Server. The MCP Server calls existing banking APIs; OpenAI and MCP do not replace SmartBank APIs or access their databases.
 
 ## Completion definition
 
