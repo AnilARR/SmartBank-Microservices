@@ -64,8 +64,10 @@
 ## Increment 8 — AI Banking Assistant
 
 - Specify assistant use cases, user context, privacy, and conversation retention.
-- Build a separately deployable C#/.NET 10 ASP.NET Core AI Assistant Service.
-- Use OpenAI API as the initial development provider through Microsoft.Extensions.AI; keep Azure OpenAI as a production candidate pending data/security review.
+- Build a separately deployable C#/.NET 10 ASP.NET Core AI Assistant API after the core banking APIs are available.
+- Integrate the selected OpenAI API provider through Microsoft.Extensions.AI, using the project's existing API key from secure configuration.
+- Keep the OpenAI key exclusively on the server; never expose it in client code or commit it to Git.
+
 - Implement RAG over approved product/help content using PostgreSQL/pgvector with pgvector-dotnet and Npgsql/EF Core; keep customer-specific data out of the general knowledge index.
 - Implement the six read-only use cases in specifications/service-specifications/ai-assistant-first-release.md: FAQ, account overview, balance inquiry, transaction lookup/explanation, transfer status, and guided navigation.
 - Start with Microsoft.Extensions.AI function calling and deterministic .NET application code; introduce Microsoft Agent Framework for .NET only for later multi-step workflows requiring checkpoints or human approval.
@@ -79,6 +81,10 @@
 - Add Dockerfiles and Docker Compose for reproducible local environments.
 - Add GitHub Actions build, test, and quality gates.
 - Document deployment, configuration, backup/restore, recovery, and reconciliation.
+
+## Implementation sequencing note
+
+Build and validate the core banking APIs as independently deployable .NET microservices first. The AI Assistant is also a .NET API/microservice, but it depends on those banking APIs for authenticated account, balance, transaction, and transfer-status tools. Build its first FAQ/RAG slice with synthetic data, then integrate read-only banking tools as their domain APIs become available. The AI Assistant calls the OpenAI API for language understanding/generation; OpenAI does not replace the SmartBank APIs or access their databases.
 
 ## Completion definition
 
