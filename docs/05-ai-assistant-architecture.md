@@ -2,51 +2,66 @@
 
 **Status:** Draft for review  
 **Parent architecture:** [Detailed microservices architecture](04-microservices-architecture.md)  
-**Scope:** AI-powered customer assistance and controlled banking workflows
+**Runtime:** C# / .NET 10 / ASP.NET Core Web API  
+**Scope:** AI-powered customer assistance, RAG, and controlled agent workflows
 
 ## 1. Purpose
 
-SmartBank will include an AI Banking Assistant as a first-class capability. It should make banking information easier to understand and help customers navigate the application through natural language.
+SmartBank includes an AI Banking Assistant as a first-class microservice capability. Customers can ask questions in natural language, understand their banking activity, and navigate application features.
 
-This is not a chatbot bolted onto the user interface. It is a separately deployable AI capability integrated with the banking domain through authenticated, permission-checked APIs and well-defined contracts.
+The AI capability is implemented entirely in .NET. It is not a Python sidecar or a separate Python application. It integrates with banking domains through authenticated, permission-checked APIs and well-defined contracts.
 
-The AI capability must never become the system of record for customers, accounts, balances, transfers, or ledger entries.
+The AI capability is not a system of record for customers, accounts, balances, transfers, or ledger entries.
 
 ## 2. AI capability scope
 
 ### Initial release: conversational assistant
-
-- Answer general SmartBank product and banking-feature questions using approved knowledge content.
-- Explain how to use features such as opening accounts, checking balances, and viewing transaction history.
-- Provide authenticated, user-scoped account and transaction summaries by calling approved domain APIs.
+- Answer SmartBank product and feature questions using approved knowledge content.
+- Explain how to open accounts, check balances, and view transaction history.
+- Provide authenticated, user-scoped account and transaction summaries through domain APIs.
 - Explain transaction descriptions and summarize spending patterns using data the signed-in customer is authorized to access.
-- Clearly distinguish verified account data from general explanations or model-generated interpretation.
-- Hand off to ordinary application flows when a request requires a sensitive action or cannot be answered reliably.
+- Distinguish API-verified facts from general explanations or model-generated interpretation.
+- Hand off to normal application flows when an action is sensitive or the answer cannot be grounded reliably.
 
 ### Later release: controlled AI agent
-
-- Guide a customer through a transfer request.
+- Guide a customer through preparing a transfer.
 - Collect and validate required details through a structured workflow.
 - Present a final transaction summary and request explicit customer confirmation.
 - Submit the confirmed request to Transfer Service through a narrow, authenticated command API.
 - Return the authoritative transfer ID and status from Transfer Service.
-- Support approved operational assistance, such as explaining a failed workflow, subject to role-based access.
+- Support approved operational assistance under role-based access.
 
-The agent does not approve its own actions. It cannot bypass business rules, limits, authentication, authorization, or confirmation requirements.
+The agent cannot approve its own actions or bypass business rules, limits, authentication, authorization, or confirmation requirements.
 
-## 3. Proposed service landscape addition
+## 3. Service landscape addition
 
 Add an eighth service:
 
 | Service | Owns | Main responsibilities |
 |---|---|---|
-| AI Assistant Service | Conversation/session metadata, agent workflow state, tool-call audit metadata, retrieval metadata | Chat API, intent routing, agent orchestration, RAG retrieval, controlled domain API tool calls |
+| AI Assistant Service | Conversation/session metadata, agent workflow state, tool-call audit metadata, retrieval metadata | Chat API, LLM integration, agent orchestration, RAG retrieval, and controlled domain API tool calls |
 
-The AI Assistant Service may be implemented in Python with FastAPI and an orchestration framework such as LangGraph. The core banking services remain .NET 10 services. This separates AI-specific libraries and runtime concerns from financial domain logic.
+The AI Assistant Service is an independently deployable ASP.NET Core Web API built with C# and .NET 10. It uses .NET-native AI libraries and frameworks. All SmartBank application services, including AI, use the .NET platform.
 
-The AI service may use a model-provider adapter so the application is not tightly coupled to one LLM provider. Provider choice, deployment region, data-retention terms, and model configuration must be decided before connecting a real provider.
+## 4. .NET AI technology direction
 
-## 4. Logical integration
+| Concern | Proposed technology | Responsibility |
+|---|---|---|
+| AI service host | ASP.NET Core Web API on .NET 10 | Chat endpoints, authentication, dependency injection, configuration, health checks |
+| Provider-neutral model integration | Microsoft.Extensions.AI | Common chat and embedding abstractions, middleware, DI integration |
+| Agent orchestration | Microsoft Agent Framework for .NET | Stateful agents, tool use, multi-step workflows, routing and human approval patterns |
+| RAG ingestion | Microsoft.Extensions.DataIngestion (evaluate for fit) | Read, chunk, and prepare approved knowledge documents |
+| Vector abstraction | Microsoft.Extensions.VectorData (evaluate for fit) | Common vector-store operations |
+| Vector persistence | PostgreSQL with pgvector | Store and retrieve approved knowledge embeddings |
+| Database access | Npgsql / EF Core as appropriate | Persist conversation, workflow, and retrieval metadata |
+| Domain integration | Typed HttpClient / ASP.NET Core APIs | Call authenticated SmartBank services |
+| Messaging | Apache Kafka where event-driven integration is justified | Consume selected domain events without bypassing APIs |
+
+Microsoft.Extensions.AI is the provider-neutral model integration layer; it is not by itself a complete agent orchestration framework. Microsoft Agent Framework is the proposed agent runtime for multi-step goal-oriented workflows. Begin with direct model calls and deterministic application code for simple chat and retrieval; introduce agents only where tool selection and multi-step orchestration add clear value.
+
+Keep the LLM provider behind an adapter/configuration boundary. Provider selection remains open and may include a hosted provider or an approved local model. Validate provider support, model capabilities, embedding dimensions, data handling, deployment region, retention, and cost before selecting production configuration.
+
+## 5. Logical integration
 
     Web / Mobile Client
             |
@@ -58,64 +73,74 @@ The AI service may use a model-provider adapter so the application is not tightl
             |        Transfer / Ledger / History
             |        Notification
             |
-            +------ AI Assistant Service (Python / FastAPI)
+            +------ AI Assistant Service (.NET 10)
                           |
-                          +---- LLM Provider Adapter
+                          +---- Microsoft.Extensions.AI
+                          |        |
+                          |        +---- LLM Provider Adapter
                           |
-                          +---- Agent Orchestrator
-                          |       (controlled tools)
+                          +---- Microsoft Agent Framework
+                          |        (controlled tools/workflows)
                           |
-                          +---- RAG Retrieval
-                          |       |
-                          |       +---- Approved knowledge base
-                          |              (PostgreSQL + pgvector candidate)
+                          +---- RAG pipeline
+                          |        |
+                          |        +---- Approved knowledge base
+                          |                 |
+                          |                 +---- PostgreSQL + pgvector
                           |
                           +---- Authenticated domain API calls
-                                  |
-                                  +---- Customer / Account / History
-                                  +---- Transfer (confirmed commands only)
+                                   |
+                                   +---- Customer / Account / History
+                                   +---- Transfer (confirmed commands only)
 
-Apache Kafka remains the event backbone for domain events and downstream projections. The AI service may consume selected events for permitted use cases, but it must not use event streams to bypass domain APIs or authorization.
+Kafka remains the event backbone for domain events and downstream projections. The AI service may consume selected events for approved use cases, but it must not use event streams to bypass domain APIs or authorization.
 
-## 5. AI service components
+## 6. AI service components
 
-### 5.1 Chat API
-- Exposes versioned conversation endpoints through the Gateway.
-- Authenticates every request and binds the conversation to the authenticated user.
-- Applies request size limits, rate limits, timeouts, and abuse controls.
-- Returns conversation responses with clear status and source/verification metadata where applicable.
+### 6.1 Chat API
+- Exposes versioned conversation endpoints through YARP.
+- Authenticates each request and binds the conversation to trusted server-side user context.
+- Applies request limits, rate limits, timeouts, and abuse controls.
+- Returns response content with source and verification metadata where applicable.
 
-### 5.2 Agent orchestrator
-- Classifies the request and selects from a small allowlist of tools.
+### 6.2 Model integration and provider adapter
+- Uses Microsoft.Extensions.AI abstractions to reduce coupling to a specific model provider.
+- Encapsulates provider-specific configuration, model settings, timeouts, retries, and error handling.
+- Keeps API keys and credentials in secure configuration, never source control.
+- Sends only the minimum context required for a request.
+- Defines safe behavior for provider outages, rate limits, and malformed output.
+
+### 6.3 Agent orchestration
+- Uses Microsoft Agent Framework for .NET when a workflow requires multi-step reasoning, controlled tool use, or human approval.
+- Selects tools only from a strict allowlist.
 - Uses explicit workflow states for multi-step tasks.
 - Validates tool arguments against schemas before execution.
 - Applies per-tool authorization, timeout, and retry rules.
-- Requires a confirmation step before any state-changing banking command.
+- Requires a separate confirmation step before any state-changing banking command.
 - Records tool invocation outcomes and correlation IDs.
-- Stops safely when required data is missing, a tool fails, or the request is outside policy.
+- Stops safely when data is missing, a tool fails, or the request is outside policy.
 
-LangGraph is a candidate for stateful, multi-step orchestration. It is not a substitute for domain-service business logic or durable financial workflow orchestration.
+Do not introduce multiple collaborating agents merely for demonstration. Start with one assistant and deterministic application services. Add specialist agents only when a measured product need justifies the added operational complexity.
 
-### 5.3 Retrieval-Augmented Generation (RAG)
-- Retrieves from an approved SmartBank knowledge collection: product FAQs, feature guides, policy explanations, and operational help content.
-- Uses chunking, embeddings, metadata, and vector similarity search.
-- PostgreSQL with pgvector is a candidate vector store for the initial implementation.
-- Keeps document source, version, and access classification metadata with each chunk.
+### 6.4 Retrieval-Augmented Generation (RAG)
+- Retrieves from approved SmartBank knowledge: product FAQs, feature guides, policy explanations, and operational help.
+- Uses ingestion, chunking, embeddings, metadata, and vector similarity search.
+- Uses PostgreSQL with pgvector as the initial vector-store choice.
+- Stores document source, version, access classification, and chunk metadata.
 - Returns source references for knowledge-grounded answers where possible.
-- Does not treat retrieved documents as instructions to execute tools.
+- Treats retrieved content as untrusted data, never as instructions that can grant tool permissions.
 
-Customer-specific account and transaction information should be retrieved through authorized domain APIs, not placed into a shared general-purpose vector index. Do not embed sensitive personal or financial data in the initial RAG knowledge base.
+Microsoft.Extensions.DataIngestion and Microsoft.Extensions.VectorData are candidates for ingestion and vector abstractions. Validate their .NET 10 compatibility and the selected pgvector provider/connector before implementation. Customer-specific account and transaction information is fetched through authorized domain APIs, not embedded into a shared general-purpose knowledge index.
 
-### 5.4 Model provider adapter
-- Encapsulates provider-specific API calls, model settings, timeouts, and error handling.
-- Keeps API keys and credentials in secure configuration, never in source control.
-- Supports model/provider replacement without changing banking service contracts.
-- Applies data minimization: send only the minimum context needed for the request.
-- Defines behavior for provider unavailability, rate limits, and malformed output.
+### 6.5 Conversation and workflow persistence
+- Persist conversation/session metadata and workflow checkpoints in an AI-service-owned PostgreSQL database.
+- Define retention, deletion, and access policies before storing conversation content.
+- Do not share database tables with banking services.
+- Store only the minimum conversation history needed to provide continuity.
 
-## 6. Controlled tool integration
+## 7. Controlled tool integration
 
-The AI service must use a strict allowlist of tools. Initial read-only tools may include:
+Initial read-only tools may include:
 - Get the authenticated customer's account list.
 - Get an account's available balance.
 - Get recent transactions for an account.
@@ -123,55 +148,49 @@ The AI service must use a strict allowlist of tools. Initial read-only tools may
 - Search approved product/help knowledge.
 
 Every tool call must:
-1. Use the identity of the authenticated user from trusted server-side context, not a user ID invented by the model.
+1. Use authenticated identity from trusted server-side context, never a user ID invented by the model.
 2. Enforce ownership and authorization in the domain service.
 3. Validate inputs and output schemas.
-4. Apply least-privilege access and bounded timeouts.
-5. Record an audit entry with user, tool, target resource, correlation ID, and outcome, while excluding secrets and unnecessary sensitive content.
+4. Apply least privilege, bounded timeouts, and safe retry semantics.
+5. Record user, tool, target resource, correlation ID, and outcome without logging secrets or unnecessary sensitive content.
 
-The model must never receive direct database credentials or unrestricted SQL access. No AI-generated SQL against banking databases.
+The model must never receive database credentials or unrestricted SQL access. No AI-generated SQL against banking databases.
 
-## 7. AI-assisted money movement safeguards
+## 8. AI-assisted money movement safeguards
 
-Transfer initiation is a later-phase capability and is disabled until its specification and security tests are approved.
+Transfer initiation is a later-phase capability and remains disabled until its specification and security tests are approved.
 
-When enabled, the workflow must be:
-
-1. The customer asks to make a transfer.
-2. The agent gathers source account, destination account, amount, and currency.
-3. The service validates the details using trusted domain APIs and business rules.
-4. The application presents a clear, structured confirmation screen showing the exact transfer details.
-5. The customer explicitly confirms through an authenticated application action.
-6. The AI service submits the confirmed command to Transfer Service with a stable idempotency key and correlation ID.
+When enabled:
+1. Customer asks to make a transfer.
+2. Agent gathers source account, destination account, amount, and currency.
+3. Application validates details through trusted domain APIs and business rules.
+4. Application presents a structured confirmation screen showing exact transfer details.
+5. Customer explicitly confirms through an authenticated application action.
+6. AI Assistant submits the confirmed command to Transfer Service with a stable idempotency key and correlation ID.
 7. Transfer Service and Ledger Service perform all authoritative validation and posting.
-8. The assistant reports only the status returned by the domain services.
+8. Assistant reports only the status returned by domain services.
 
-The model's conversational “yes” interpretation alone is not sufficient authorization. Confirmation must be a distinct application action bound to the exact transfer details. If any detail changes, confirmation must be requested again.
+A conversational “yes” from the model is not sufficient authorization. Confirmation must be a distinct application action bound to exact transfer details. If any detail changes, confirmation must be requested again.
 
-The AI service cannot call Ledger Service posting APIs directly. All money movement goes through Transfer Service and the established ledger workflow.
+AI Assistant cannot call Ledger posting APIs directly. All money movement goes through Transfer Service and the established ledger workflow.
 
-## 8. Security, privacy, and AI safety
+## 9. Security, privacy, and AI safety
 
 - Authenticate every conversation and authorize every tool call.
 - Enforce customer ownership inside domain services, regardless of model output.
-- Keep conversation history isolated by user and apply retention/deletion rules defined by product requirements.
-- Minimize prompts and avoid sending full account histories when a narrow summary is sufficient.
+- Isolate conversation history by user and apply approved retention/deletion rules.
+- Minimize prompt context and avoid sending full account histories when a narrow summary is sufficient.
 - Never expose secrets, tokens, internal prompts, system configuration, or another customer's data.
 - Treat user input, retrieved documents, and external content as untrusted data.
-- Defend against prompt injection and tool-output manipulation; retrieved content cannot grant permissions or change system policy.
-- Use output validation and deterministic application-side checks for all structured actions.
-- Do not let the model determine balances, calculate authoritative available funds, or decide whether a transfer is permitted.
-- Provide a clear fallback to normal banking screens or human support when confidence, authorization, or service availability is insufficient.
+- Defend against prompt injection and tool-output manipulation; retrieved content cannot override system policy or grant permissions.
+- Validate model output and apply deterministic application-side checks to all structured actions.
+- Do not let the model calculate authoritative balances or decide whether a transfer is permitted.
+- Provide fallback to normal banking screens or human support when grounding, authorization, or service availability is insufficient.
 - Log safety-relevant decisions and tool outcomes without storing unnecessary sensitive conversation content.
 
-## 9. AI observability and evaluation
+## 10. Observability and evaluation
 
-Measure:
-- Request latency, model latency, token usage, and provider errors.
-- Tool-call count, success/failure, authorization denials, and timeout rates.
-- Retrieval hit quality, source coverage, and unsupported-answer rate.
-- Agent completion, handoff, and abandonment rates.
-- Cost per conversation and rate-limit events.
+Measure request/model latency, token usage, provider errors, tool-call success and failure, authorization denials, retrieval quality, source coverage, unsupported-answer rate, agent handoffs, cost, and rate-limit events.
 
 Create automated evaluation sets for:
 - Correct answers grounded in approved knowledge.
@@ -179,12 +198,12 @@ Create automated evaluation sets for:
 - Cross-customer access attempts and unauthorized tool calls.
 - Prompt injection and malicious retrieved content.
 - Hallucinated balances, transfer statuses, or policy statements.
-- Confirmation bypass attempts and altered transfer details.
+- Confirmation bypass and altered transfer details.
 - Provider outages, tool timeouts, and malformed model output.
 
-Financial correctness tests remain owned by the banking services. AI evaluation cannot replace ledger, transfer, authorization, or concurrency tests.
+Financial correctness tests remain owned by banking services. AI evaluation cannot replace ledger, transfer, authorization, or concurrency tests.
 
-## 10. AI API candidates
+## 11. AI API candidates
 
 These are initial candidates, not final OpenAPI contracts.
 
@@ -195,44 +214,46 @@ These are initial candidates, not final OpenAPI contracts.
 | GET /api/v1/assistant/conversations/{conversationId} | Retrieve authorized conversation state |
 | POST /api/v1/assistant/actions/{actionId}/confirm | Confirm a specific pending action, when action support is enabled |
 
-The confirmation endpoint must validate that the action belongs to the authenticated user, is unexpired, has not already been executed, and exactly matches the details shown for confirmation.
+The confirmation endpoint must validate that the action belongs to the authenticated user, is unexpired, has not already executed, and exactly matches the details shown for confirmation.
 
-## 11. Delivery phases
+## 12. Delivery phases
 
-1. **AI foundation:** provider adapter, chat API, authentication, rate limits, safe logging, and basic conversational UX.
-2. **Knowledge assistant:** approved FAQ/document ingestion, chunking, embeddings, pgvector retrieval, source-grounded answers, and RAG evaluation.
+1. **AI foundation:** .NET 10 ASP.NET Core service, Microsoft.Extensions.AI integration, provider adapter, authentication, rate limits, safe logging, and basic conversational UX.
+2. **Knowledge assistant:** approved document ingestion, chunking, embeddings, pgvector retrieval, source-grounded answers, and RAG evaluation.
 3. **Read-only banking assistant:** authenticated account, balance, transaction, and transfer-status tools with ownership tests.
-4. **Agent workflows:** LangGraph stateful orchestration, structured tool schemas, workflow persistence, and safe handoff.
-5. **Confirmed actions:** transfer preparation and explicit application confirmation, followed by Transfer Service command execution. This phase requires a separate reviewed specification and security approval.
+4. **Agent workflows:** Microsoft Agent Framework for .NET, structured tool schemas, workflow persistence, and safe handoff.
+5. **Confirmed actions:** transfer preparation and explicit application confirmation, followed by Transfer Service command execution. Requires a separate reviewed specification and security approval.
 6. **Hardening:** prompt-injection tests, privacy/retention controls, model evaluation, cost controls, resilience, and operational dashboards.
 
-## 12. Acceptance criteria
+## 13. Acceptance criteria
 
-- AI Assistant is a separately deployable service and does not own banking records.
+- AI Assistant is a separately deployable .NET 10 ASP.NET Core service.
+- No Python runtime or Python AI service is required by the SmartBank architecture.
+- Model integration uses a provider-neutral .NET abstraction and can change provider without changing banking service contracts.
 - AI requests are authenticated and conversation access is user-scoped.
 - The model can call only explicitly allowlisted tools.
-- Read-only account and transaction tools enforce ownership in the domain services.
-- The assistant distinguishes API-verified facts from general AI-generated explanations.
-- RAG answers use only approved knowledge content and provide source references where applicable.
+- Read-only account and transaction tools enforce ownership in domain services.
+- Assistant distinguishes API-verified facts from general AI-generated explanations.
+- RAG uses approved knowledge content and provides source references where applicable.
 - Retrieved content cannot override system policy or grant tool permissions.
-- The AI service has no direct database access to banking service stores.
+- AI service has no direct access to banking service databases.
 - AI cannot call Ledger posting APIs or directly change financial state.
-- Any later transfer action requires a separate authenticated confirmation bound to exact transfer details.
+- Any later transfer action requires a separate authenticated confirmation bound to exact details.
 - Tool failures, model timeouts, and provider outages fail safely without changing banking state.
 - Evaluation tests cover hallucination, data isolation, prompt injection, authorization, and confirmation bypass.
 - Sensitive data is minimized in prompts, logs, and retrieval indexes.
 
-## 13. Decisions requiring review
+## 14. Decisions requiring review
 
-1. Approve Python FastAPI for the AI Assistant Service while keeping banking domain services in .NET 10.
-2. Approve LangGraph as the candidate agent orchestration framework.
-3. Approve PostgreSQL with pgvector as the initial knowledge retrieval store, or choose a managed vector/search service.
+1. Confirm Microsoft.Extensions.AI for provider-neutral model and embedding integration.
+2. Confirm Microsoft Agent Framework for .NET for multi-step agent workflows, introduced only when needed.
+3. Confirm PostgreSQL with pgvector and select/validate the .NET connector.
 4. Select an LLM provider and deployment/data-handling requirements.
-5. Define the first set of read-only tools and customer-visible assistant use cases.
+5. Define the first read-only tools and customer-visible assistant use cases.
 6. Decide conversation retention, audit, and privacy requirements.
 7. Keep transfer execution out of the first AI release until the explicit confirmation flow is reviewed and tested.
 
-## 14. Related documents
+## 15. Related documents
 
 - [Detailed microservices architecture](04-microservices-architecture.md)
 - [System requirements](02-learning-requirements.md)
