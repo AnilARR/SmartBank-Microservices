@@ -1,29 +1,32 @@
-# ADR-001: Use Independently Deployable Services
+# ADR-001: Use Independently Deployable Microservices
 
 - **Status:** Proposed
 - **Date:** 2026-12-15
 
 ## Context
 
-The main learning objective is to refresh practical microservices architecture in .NET. A single deployable application would not demonstrate independent service execution, communication boundaries, or partial failure.
+SmartBank is intended to be a coherent mini-banking application with customer, account, money movement, ledger, transaction, identity, and notification capabilities. A single deployable application would not meet the requirement for independently owned and deployable services. At the same time, splitting every table or CRUD operation into a service would create unnecessary distributed complexity.
 
 ## Decision
 
-Build the illustrative SmartBank system from multiple independently runnable and deployable ASP.NET Core services. Begin with two small services to demonstrate the fundamentals before expanding the topology.
+Build SmartBank using independently runnable and deployable ASP.NET Core services. Define service boundaries around cohesive business capabilities, data ownership, consistency needs, and operational autonomy. Begin implementation with a small service slice, then evolve the architecture as business workflows are specified.
 
 ## Alternatives considered
 
-- **Monolith only:** simpler to run, but does not meet the project's microservices learning objective.
-- **Large enterprise service set from day one:** introduces too much complexity before communication and deployment fundamentals are practised.
+- **Modular monolith:** a valid architecture for many products, but it would not meet this project's explicit microservices architecture requirement.
+- **Service per table or endpoint:** rejected because it creates excessive network calls and tight distributed coupling.
+- **Large fixed service topology from day one:** rejected because boundaries should be validated against business workflows and consistency requirements.
 
 ## Consequences
 
 Positive:
-- Demonstrates independent runtime and deployment boundaries.
-- Allows direct comparison of synchronous and asynchronous communication.
-- Makes service failures and network boundaries visible.
+- Services can be developed, tested, deployed, and scaled independently.
+- Business capabilities have explicit ownership.
+- Synchronous APIs and asynchronous events can be selected according to workflow needs.
+- Partial failures and distributed consistency are addressed as first-class design concerns.
 
 Trade-offs:
-- Requires local orchestration and more operational setup.
-- Introduces network, configuration, contract, and consistency concerns.
-- Requires discipline to avoid creating services that are too small or tightly coupled.
+- Requires operational automation, observability, contract governance, and local orchestration.
+- Introduces network, security, configuration, and data consistency concerns.
+- Financial workflows need explicit ledger, idempotency, audit, and recovery design.
+- Boundaries must be reviewed as requirements become clearer.
