@@ -1,141 +1,160 @@
-# Initial Architecture Direction
+# Initial System Architecture
 
 - **Status:** Draft
 - **Parent:** [Project overview](01-project-overview.md)
 
 ## 1. Architecture intent
 
-The system will use independently runnable and deployable ASP.NET Core services. It will demonstrate both synchronous request/response communication and asynchronous event-driven communication.
+SmartBank will be implemented as a cohesive banking application using independently runnable and deployable ASP.NET Core microservices. The architecture must support real business workflows, reliable financial state changes, explicit data ownership, and independently scalable components.
 
-The first increment will remain deliberately small: two services and direct HTTP communication. Kafka and the gateway will be introduced in later increments after the base service-to-service interaction is understood.
+The implementation will be incremental. Start with a small number of services to establish independent execution and communication, then introduce the gateway, Kafka, persistence, and banking workflows through reviewed specifications.
 
 ## 2. Conceptual topology
 
 ```mermaid
 flowchart TB
-    Client[API Client / Postman]
+    Client[Web / Mobile Client]
     Gateway[API Gateway - YARP]
-    ServiceA[Service A - ASP.NET Core]
-    ServiceB[Service B - ASP.NET Core]
+    Identity[Identity and Access]
+    Customer[Customer Capability]
+    Account[Account Capability]
+    Transfer[Transfer Orchestration]
+    Ledger[Ledger and Posting]
+    History[Transaction History]
+    Notification[Notification]
+
     Kafka[Apache Kafka]
-    DB_A[(Service A PostgreSQL)]
-    DB_B[(Service B PostgreSQL)]
 
     Client -->|HTTPS| Gateway
-    Gateway -->|HTTP route| ServiceA
-    Gateway -->|HTTP route| ServiceB
-    ServiceA -->|Synchronous HTTP| ServiceB
-    ServiceA -->|Publish event| Kafka
-    Kafka -->|Consume event| ServiceB
-    ServiceA --> DB_A
-    ServiceB --> DB_B
+    Gateway --> Identity
+    Gateway --> Customer
+    Gateway --> Account
+    Gateway --> Transfer
+
+    Transfer -->|Synchronous query / command where needed| Account
+    Transfer -->|Initiate posting workflow| Ledger
+    Transfer -->|Publish business events| Kafka
+    Ledger -->|Publish posting outcome| Kafka
+    Kafka --> History
+    Kafka --> Notification
+    Kafka --> Account
+
+    Customer --- CustomerDB[(Customer PostgreSQL)]
+    Account --- AccountDB[(Account PostgreSQL)]
+    Transfer --- TransferDB[(Transfer PostgreSQL)]
+    Ledger --- LedgerDB[(Ledger PostgreSQL)]
+    History --- HistoryDB[(History PostgreSQL)]
+    Identity --- IdentityDB[(Identity PostgreSQL)]
+    Notification --- NotificationDB[(Notification PostgreSQL)]
 ```
 
-This is a target learning topology, not the first implementation increment. The gateway, Kafka, and PostgreSQL will be added incrementally and may be deployed separately from the business services.
+This is a conceptual capability topology, not a final service decomposition or finalized sequence diagram. The service boundaries and exact call/event contracts must be reviewed against business ownership and consistency requirements before implementation.
 
-## 3. Communication choices
+## 3. Service and data ownership
+
+- Each service owns its business capability, data model, persistence, and migrations.
+- No service directly queries another service's database.
+- Cross-service information is obtained through documented APIs or versioned integration events.
+- A service may maintain a local projection of data received through events when the use case requires it.
+- Shared contracts must not become a shared database or tightly coupled shared domain model.
+- Service boundaries must be justified by business ownership, change autonomy, consistency, and operational needs.
+
+## 4. Communication choices
 
 ### Synchronous HTTP
 
-Use HTTP when the caller requires an immediate response to continue the current interaction. Examples include retrieving data or asking another service to validate a request.
+Use HTTP when the caller requires an immediate response, such as an inquiry or a validation needed to continue a customer interaction.
 
 Design considerations:
-- Use explicit API contracts.
-- Configure timeouts and cancellation.
-- Avoid unbounded retry loops.
-- Handle non-success responses and unavailable dependencies.
-- Avoid creating long chains of synchronous service calls.
+- Explicit, versioned API contracts.
+- Timeouts, cancellation, and bounded retries where safe.
+- Clear error responses and downstream failure handling.
+- Avoid long synchronous call chains in critical money movement.
+- Do not retry non-idempotent commands without an idempotency strategy.
 
 ### Asynchronous Kafka events
 
-Use Kafka when a producer needs to publish a fact or work item without waiting for every interested consumer to finish.
+Use Kafka when a service publishes a business fact or initiates an asynchronous workflow without waiting for every consumer to finish.
 
 Design considerations:
-- Events describe something that happened; commands request an action.
+- Events describe facts that have occurred; commands request work.
 - Define event names, versions, keys, and payload contracts.
 - Consumers must tolerate duplicate delivery.
 - Partition keys and ordering requirements must be deliberate.
-- Offset commit timing must be consistent with processing and persistence.
-- Retries and poison-message handling must be observable.
-- Use an Outbox pattern where atomic database update plus event publication is required.
+- Offset commits must be coordinated with processing and persistence.
+- Retry and dead-letter behavior must be observable.
+- Use an Outbox pattern where a database state change and event publication must be made reliable together.
 
-Kafka is not a replacement for every HTTP call. Each interaction must be selected based on response needs, coupling, consistency, and failure behavior.
+Kafka is not a replacement for every HTTP call. Select the interaction style based on response needs, consistency, coupling, and failure behavior.
 
-## 4. Service and data ownership
+## 5. Financial correctness and ledger direction
 
-- Each service owns its domain behavior and persisted data.
-- No service directly queries another service's database.
-- Data required by another service is obtained through a documented API or integration event.
-- Shared contracts must not become a shared database or a shared domain model that tightly couples services.
-- Any shared library must be small, technically justified, and versioned deliberately.
+Money movement must be modeled as an auditable financial workflow, not as an uncoordinated update to two balance columns.
 
-The final service boundaries are intentionally not fixed by this initial document. They will be decided after the first practical service interaction and a focused domain-boundary review.
+The design must specify:
+- A ledger model with balanced debit and credit postings.
+- Transfer lifecycle and allowed state transitions.
+- Idempotency keys and duplicate request handling.
+- Concurrency control and available-funds validation.
+- Reservation, posting, reversal, and compensation semantics.
+- Reliable publication of posting and transfer events.
+- Reconciliation and operational handling of stuck or inconsistent workflows.
 
-## 5. API Gateway direction
+A posted financial record must be immutable in normal operation. Corrections should be represented by auditable reversal or adjustment entries. The exact ledger and transfer ownership boundaries remain an open design decision.
 
-YARP is the planned gateway technology. The gateway will own external routing concerns such as route mapping and selected cross-cutting policies. Business rules remain inside their owning services.
+## 6. API Gateway direction
 
-The first gateway specification must define:
-- Routes and destination addresses
-- Forwarded headers and correlation identifiers
-- Authentication/authorization responsibilities
-- Timeout and error behavior
-- Health and readiness behavior
-- What the gateway explicitly must not own
+YARP is the planned gateway technology. It will own external routing and selected cross-cutting policies. Banking business rules and authoritative authorization decisions remain in the appropriate services or identity capability.
 
-## 6. Kafka direction
+The gateway specification must define routes, forwarded headers, correlation identifiers, authentication responsibilities, timeouts, error behavior, health checks, and explicit non-responsibilities.
 
-Apache Kafka is the selected messaging platform. RabbitMQ is not part of the planned stack.
+## 7. Kafka direction
 
-A later Kafka specification must define:
-- Broker and local development topology
-- Topic naming and ownership
-- Partition key and ordering requirements
-- Producer acknowledgement and delivery configuration
-- Consumer group identity and scaling behavior
-- Serialization and schema versioning
-- Offset commit policy
-- Retry, backoff, and dead-letter strategy
-- Duplicate handling and idempotency
-- Observability and operational checks
+Apache Kafka is the selected messaging platform. RabbitMQ is not in the planned stack.
 
-## 7. Persistence direction
+The Kafka specification must define:
+- Broker and local development topology.
+- Topic naming, ownership, retention, and partition strategy.
+- Partition keys and per-entity ordering needs.
+- Producer acknowledgement and delivery configuration.
+- Consumer group identity, scaling, and rebalancing behavior.
+- Serialization and schema evolution.
+- Offset commit policy.
+- Retry, backoff, and dead-letter strategy.
+- Duplicate handling and idempotent business processing.
+- Outbox/Inbox strategy where required.
+- Monitoring and operational recovery.
 
-PostgreSQL is the selected relational database. Each service will own its database and migration lifecycle.
+## 8. Persistence direction
 
-For local learning, a single PostgreSQL server may host multiple logically separate databases. This is a local convenience and does not imply that services share data ownership or credentials in production.
+PostgreSQL is the selected relational database. Each service owns its database and migration lifecycle. A single local PostgreSQL server may host separate databases during development, but service boundaries and credentials must preserve ownership.
 
-## 8. Resilience and operational direction
+## 9. Security and audit
 
-The architecture will progressively demonstrate:
-- Timeouts and cancellation
-- Bounded retries with backoff and jitter where appropriate
-- Circuit breakers where repeated downstream failures justify them
-- Health checks and readiness
-- Structured logs and correlation IDs
-- Distributed tracing and metrics
-- Graceful shutdown and message-consumption lifecycle
-- Configuration and secret management
+The design must address identity lifecycle, authentication, authorization, service-to-service trust, least-privilege database and Kafka access, secret management, encryption in transit, sensitive-data minimization, and audit trails.
 
-## 9. Security direction
+Never log credentials, tokens, or sensitive customer information. Use synthetic data in local development.
 
-- Use HTTPS at externally exposed boundaries where applicable.
-- Validate all external input.
-- Keep credentials and tokens out of source control and logs.
-- Apply authentication and authorization at appropriate boundaries.
-- Use least-privilege database and Kafka credentials.
-- Do not trust an incoming event solely because it arrived through Kafka.
+## 10. Reliability and operations
 
-## 10. Initial implementation sequence
+The architecture will progressively define and implement:
+- Timeouts, cancellation, bounded retries, and circuit breakers where appropriate.
+- Idempotent commands and consumers.
+- Outbox/Inbox and recoverable event processing.
+- Health and readiness checks.
+- Structured logs, metrics, correlation IDs, and distributed traces.
+- Graceful shutdown and Kafka consumer lifecycle.
+- Backup, restore, replay, reconciliation, and recovery procedures.
 
-1. Create the solution and two independent Web API services.
-2. Run and health-check each service independently.
-3. Implement one HTTP call between them using HttpClient.
-4. Test normal responses and dependency failure.
-5. Document the observed topology and trade-offs.
-6. Add YARP and route requests through the gateway.
-7. Add Kafka producer/consumer flow.
-8. Add service-owned PostgreSQL persistence.
-9. Add reliability, security, observability, containers, and CI.
+## 11. Delivery sequence
 
-Each increment requires a detailed specification and acceptance criteria before code is written.
+1. Finalize product scope and initial service responsibilities.
+2. Specify and create the initial independent .NET services.
+3. Implement and test synchronous HTTP communication.
+4. Introduce YARP and validate gateway routing.
+5. Specify and implement Kafka event contracts and producer/consumer flows.
+6. Add service-owned PostgreSQL persistence.
+7. Implement a fully specified banking workflow with ledger invariants and idempotency.
+8. Add security, audit, resilience, observability, containers, and CI/CD.
+
+Each increment requires a reviewed specification and acceptance criteria before code is written.
