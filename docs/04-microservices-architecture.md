@@ -14,7 +14,7 @@ The initial release uses synthetic data and local infrastructure. It is not conn
 
 ## 2. Proposed service landscape
 
-The initial design uses eight business services, including the AI Assistant Service. These are capability boundaries, not a requirement to create a service for every table or endpoint. These are capability boundaries, not a requirement to create a service for every table or endpoint.
+The initial design uses eight business services, including the AI Assistant Service. These are capability boundaries, not a requirement to create a service for every table or endpoint.
 
 | Service | Owns | Main responsibilities |
 |---|---|---|
@@ -24,7 +24,8 @@ The initial design uses eight business services, including the AI Assistant Serv
 | Transfer Service | Transfer requests, idempotency records, transfer lifecycle | Accept transfer commands, coordinate validation and ledger posting, expose status |
 | Ledger Service | Ledger accounts, journal transactions, entries and holds if needed | Enforce financial invariants, post balanced entries, provide authoritative balances |
 | Transaction History Service | Read-optimized transaction projections | Consume events and provide paginated transaction history |
-| Notification Service | Notification requests, delivery attempts and outcomes | Consume events and deliver notifications through replaceable adapters |\n| AI Assistant Service | Conversation/agent workflow metadata and retrieval metadata | Provide conversational assistance, RAG, and controlled API-based agent workflows; never own banking records |
+| Notification Service | Notification requests, delivery attempts and outcomes | Consume events and deliver notifications through replaceable adapters |
+| AI Assistant Service | Conversation/session metadata, agent workflow state, tool-call audit metadata, retrieval metadata | .NET 10 chat API, LLM integration, RAG, agent orchestration, and controlled domain API tools; never own banking records |
 
 ### 2.1 Identity Service
 - Authenticates users and issues access tokens.
@@ -74,6 +75,16 @@ The initial design uses eight business services, including the AI Assistant Serv
 - Uses bounded retries and a dead-letter path for repeated failures.
 - Must not block or roll back a successful ledger posting because a notification provider is unavailable.
 
+### 2.8 AI Assistant Service
+- Runs as an independently deployable ASP.NET Core Web API using C# and .NET 10; no Python service/runtime is part of the architecture.
+- Uses Microsoft.Extensions.AI for provider-neutral chat and embedding integration.
+- Uses Microsoft Agent Framework for .NET when multi-step agent orchestration and controlled tool use are required.
+- Uses PostgreSQL with pgvector for approved knowledge retrieval; customer-specific financial data is fetched through authorized domain APIs, not indexed into shared RAG content.
+- Calls banking capabilities only through authenticated, allowlisted domain APIs.
+- Has no direct access to banking databases and cannot post to Ledger Service.
+- Any future transfer initiation requires a separate authenticated confirmation bound to exact transfer details and then uses Transfer Service.
+- See [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md) for the detailed design and safeguards.
+
 ## 3. Logical topology
 
     Web / Mobile Client
@@ -88,6 +99,7 @@ The initial design uses eight business services, including the AI Assistant Serv
             +------ Ledger Service           |
             +------ Transaction History      |
             +------ Notification (internal)  |
+            +------ AI Assistant (.NET 10)  |
                                              |
                                       Apache Kafka
                                (business events / projections)
@@ -133,7 +145,9 @@ Use Kafka for events and downstream work that does not need to complete inside t
 - Transfer lifecycle events.
 - Ledger posting events.
 - Transaction-history projection updates.
-- Notification requests.\n- Selected AI-related domain events only where an approved use case requires them; AI tool calls still use authenticated domain APIs.
+- Notification requests.
+- Selected AI-related domain events only where an approved use case requires them; AI tool calls still use authenticated domain APIs.
+- Selected AI-related domain events only where an approved use case requires them; AI tool calls still use authenticated domain APIs.
 
 Initial topic candidates:
 - customer.events.v1
@@ -251,7 +265,9 @@ The seed/funding mechanism is for local test setup only and must be explicitly r
 2. Confirm the first-release account currencies and whether transfers are same-currency only.
 3. Confirm the initial authentication approach and whether a dedicated Identity Service is required in the first vertical slice.
 4. Confirm whether the first release needs an operational/admin interface or API-only operations.
-5. Set measurable non-functional targets after defining the local development and expected demonstration workload.\n6. Review the AI-specific decisions in [05-ai-assistant-architecture.md](05-ai-assistant-architecture.md), including provider, orchestration, retrieval, privacy, and action-confirmation scope.
+5. Set measurable non-functional targets after defining the local development and expected demonstration workload.
+6. Review AI-specific decisions in [05-ai-assistant-architecture.md](05-ai-assistant-architecture.md), including provider, .NET orchestration, retrieval, privacy, and action-confirmation scope.
+6. Review the AI-specific decisions in [05-ai-assistant-architecture.md](05-ai-assistant-architecture.md), including provider, orchestration, retrieval, privacy, and action-confirmation scope.
 
 ## 12. Acceptance criteria for this architecture
 
@@ -264,12 +280,18 @@ The seed/funding mechanism is for local test setup only and must be explicitly r
 - Transfer state can recover from a timeout where the ledger outcome is initially unknown.
 - Kafka consumers tolerate duplicate events.
 - History and notification failures do not invalidate a committed ledger posting.
-- The first vertical slice can be run locally using documented commands and synthetic data.\n- AI Assistant has no direct access to banking databases and can invoke only allowlisted, authenticated domain APIs.\n- AI-assisted state-changing actions remain disabled until a separately reviewed confirmation workflow is implemented.
+- The first vertical slice can be run locally using documented commands and synthetic data.
+- AI Assistant is implemented in .NET 10 and has no direct access to banking databases.
+- AI can invoke only allowlisted, authenticated domain APIs; state-changing actions remain disabled until a separately reviewed confirmation workflow is implemented.
+- AI Assistant has no direct access to banking databases and can invoke only allowlisted, authenticated domain APIs.
+- AI-assisted state-changing actions remain disabled until a separately reviewed confirmation workflow is implemented.
 
 ## 13. Related documents
 
 - [Project overview](01-project-overview.md)
 - [System requirements](02-learning-requirements.md)
-- [Initial architecture](03-initial-architecture.md)\n- [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md)
+- [Initial architecture](03-initial-architecture.md)
+- [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md)
+- [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md)
 - [Architecture Decision Records](adr/README.md)
 - [Implementation roadmap](../plans/implementation-roadmap.md)
