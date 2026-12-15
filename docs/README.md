@@ -9,7 +9,9 @@ This folder contains the SmartBank product overview, system requirements, archit
 | [Project overview](01-project-overview.md) | Product purpose, banking capabilities, scope, and constraints | Draft |
 | [System requirements](02-learning-requirements.md) | Functional, financial-correctness, and quality requirements | Draft |
 | [Initial architecture](03-initial-architecture.md) | High-level microservices topology and architecture principles | Draft |
-| [Detailed microservices architecture](04-microservices-architecture.md) | Service boundaries, ownership, HTTP/Kafka communication, transfer workflow, reliability, and acceptance criteria | Draft for review |\n| [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md) | AI Banking Assistant, RAG, agent orchestration, controlled tools, security, privacy, and confirmation safeguards | Draft for review |
+| [Detailed microservices architecture](04-microservices-architecture.md) | Service boundaries, ownership, HTTP/Kafka communication, transfer workflow, reliability, and acceptance criteria | Draft for review |
+| [AI Assistant and Agent Architecture](05-ai-assistant-architecture.md) | .NET AI service, provider integration, RAG, controlled tools, and later agent workflows | Draft for review |
+| [AI Assistant First Release Specification](../specifications/service-specifications/ai-assistant-first-release.md) | First six customer-facing use cases, provider defaults, read-only tools, security, and acceptance criteria | Draft for review |
 
 ## Architecture Decision Records
 
