@@ -59,7 +59,7 @@ The AI Assistant Service is an independently deployable ASP.NET Core Web API bui
 | Vector persistence | PostgreSQL with pgvector | Store and retrieve approved knowledge embeddings |
 | Database access | Npgsql / EF Core as appropriate | Persist conversation, workflow, and retrieval metadata |
 | Domain integration | Typed HttpClient / ASP.NET Core APIs | Call authenticated SmartBank services |
-| AI tool interoperability | Official MCP C# SDK | Discover and invoke allowlisted SmartBank MCP tools |
+| AI tool interoperability | ModelContextProtocol and ModelContextProtocol.AspNetCore | MCP client and ASP.NET Core MCP server |
 | Messaging | Apache Kafka where event-driven integration is justified | Consume selected domain events without bypassing APIs |
 
 Microsoft.Extensions.AI is the provider-neutral model integration layer; it is not by itself a complete agent orchestration framework. Microsoft Agent Framework is the proposed agent runtime for multi-step goal-oriented workflows. Begin with direct model calls and deterministic application code for simple chat and retrieval; introduce agents only where tool selection and multi-step orchestration add clear value.
@@ -153,7 +153,7 @@ Kafka remains the event backbone for domain events and downstream projections. T
 
 ### 7.3 Tool calling and agent orchestration
 
-For the first release, use Microsoft.Extensions.AI function/tool calling with explicitly registered .NET functions for read-only tools. Keep the application in control of authorization, tool selection, argument validation, and execution.
+For the first release, the AI Assistant uses the MCP client to discover approved MCP tools. The official MCP C# SDK exposes these client tools as AIFunction instances, which can be supplied to Microsoft.Extensions.AI for model tool calling. Keep the application in control of the allowlist, authorization, argument validation, and execution.
 
 Introduce Microsoft Agent Framework for .NET in a later phase when a genuinely multi-step workflow requires durable state, checkpoints, handoffs, or human approval. Use deterministic workflow steps for well-defined banking processes; use an agent only where model-driven planning or tool selection adds value. See [Agent Framework guidance](https://learn.microsoft.com/agent-framework/overview) and [workflow guidance](https://learn.microsoft.com/en-us/agent-framework/journey/workflows).
 
